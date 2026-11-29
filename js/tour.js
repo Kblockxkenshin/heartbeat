@@ -19,6 +19,8 @@ const SLIDES = [
   { k: 'box', go: { label: 'Open a real box office graph', spot: 'boxoffice' }, t: 'Box office, <em>live.</em>', d: 'Daily earnings graphs, budgets and a verdict for every film, from Disaster to Industry Hit. Indian cinema and Hollywood.',
     art: () => `<div class="tv tv-box"><div class="tv-bars">${[38, 64, 92, 70, 55, 46, 40].map((h, i) => `<i style="--h:${h}%;--d:${i * 70}ms"></i>`).join('')}</div>
       <div class="tv-pills"><span>Flop</span><span>Hit</span><span class="on">Blockbuster</span></div></div>` },
+  { k: 'ask', go: { label: 'Try it now', spot: 'ask' }, t: 'Ask <em>anything.</em>', d: 'Tap the glowing button in the corner. Ask for movies like one you love, where to stream something, or whether a film was a hit.',
+    art: () => `<div class="tv tv-ask"><div class="tv-q">Movies like Interstellar?</div><div class="tv-a"><span></span><span></span><span></span><span></span></div><div class="tv-fab"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17h6l2.5-6 4 12 3-9 2 3H29"/></svg></div></div>` },
   { k: 'find', t: 'Every movie. <em>Every service.</em>', d: 'Over 20,000 movies and 13,000 shows. Browse what’s on Netflix, Prime, Disney+, Max and more, or search anything as you type.',
     art: () => `<div class="tv tv-find"><div class="tv-search"><i class="i i-search" aria-hidden="true"></i><span class="tv-type">Interstellar</span></div>
       <div class="tv-chips">${['Netflix', 'Prime Video', 'Disney+', 'Max', 'Hulu', 'Apple TV+'].map((c, i) => `<span style="--d:${i * 90}ms">${c}</span>`).join('')}</div></div>` },
@@ -53,7 +55,7 @@ export function startTour() {
   const draw = (dir = 0) => {
     const s = SLIDES[i], last = i === SLIDES.length - 1;
     $('.tour-stage', el).innerHTML = `<div class="tour-slide ${dir > 0 ? 'in-r' : dir < 0 ? 'in-l' : ''}" data-k="${s.k}">${s.art()}<h2 class="display">${s.t}</h2><p>${esc(s.d)}</p>${s.go ? `<button class="tour-go" data-spot="${s.go.spot}">${esc(s.go.label)} <i class="i i-arrow-right" aria-hidden="true"></i></button>` : ''}</div>`;
-    $('.tour-go', el)?.addEventListener('click', e => { const k = e.currentTarget.dataset.spot; close(); showGraph(k); });
+    $('.tour-go', el)?.addEventListener('click', async e => { const k = e.currentTarget.dataset.spot; close(); if (k === 'ask') (await import('./assistant.js')).openAssistant('Movies like Interstellar'); else showGraph(k); });
     $('.tour-step', el).textContent = `${i + 1} of ${SLIDES.length}`;
     $$('.tour-dots button', el).forEach((b, n) => { b.classList.toggle('on', n === i); b.setAttribute('aria-selected', n === i); });
     $('#tback', el).style.visibility = i ? 'visible' : 'hidden';

@@ -251,6 +251,7 @@ async function pickList(q) {
   const dateKey = type === 'tv' ? 'first_air_date' : 'primary_release_date';
   const params = { language: 'en-US', page: String(page), include_adult: 'false', sort_by: 'popularity.desc', [dateKey + '.lte']: today, 'vote_count.gte': '20' };
   const svc = String(q.svc || '');
+  if (/^\d{1,6}(,\d{1,6})*$/.test(String(q.genre || ''))) params.with_genres = String(q.genre);
   if (svc === 'indian') { params.with_original_language = 'hi|te|ta|ml|kn|bn|mr|pa'; params['vote_count.gte'] = '5'; }
   else if (SERVICES[svc]) {
     const { region, ids } = await providerIds(type, svc);
@@ -316,6 +317,25 @@ export default async function handler(req, res) {
       const out = await boDetails(req.query.bo);
       res.setHeader('Cache-Control', 's-maxage=43200, stale-while-revalidate=604800');
       return res.status(200).json(out);
+    }
+    // Assistant: movies/shows like this one (only ones that are already out).
+    const tk = String(req.query.recs || req.query.where || '').match(/^(movie|tv):(\d{1,9})$/);
+    if (tk && req.query.recs) {
+      const [, t, i] = tk, today = new Date().toISOString().slice(0, 10);
+      let d = await tmdb(`${t}/${i}/recommendations`, { language: 'en-US' });
+      if (!(d.results || []).length) d = await tmdb(`${t}/${i}/similar`, { language: 'en-US' });
+      res.setHeader('Cache-Control', 's-maxage=86400, stale-while-revalidate=604800');
+      return res.status(200).json({ results: (d.results || []).filter(r => r.poster_path && (r.release_date || r.first_air_date) && (r.release_date || r.first_air_date) <= today && (r.vote_count || 0) >= 20)
+        .slice(0, 12).map(r => ({ id: r.id, type: t, name: r.title || r.name, year: (r.release_date || r.first_air_date || '').slice(0, 4), poster_path: r.poster_path, score: r.vote_average || null })) });
+    }
+    // Assistant: where can I watch this? (US streaming, rent, buy — data from JustWatch via TMDB)
+    if (tk && req.query.where) {
+      const [, t, i] = tk;
+      const d = await tmdb(`${t}/${i}/watch/providers`, {});
+      const us = d.results?.US || {}, inn = d.results?.IN || {};
+      const names = a => [...new Set((a || []).map(p => p.provider_name))].slice(0, 8);
+      res.setHeader('Cache-Control', 's-maxage=43200, stale-while-revalidate=604800');
+      return res.status(200).json({ link: us.link || null, stream: names([...(us.flatrate || []), ...(us.free || []), ...(us.ads || [])]), rent: names(us.rent), buy: names(us.buy), india: names([...(inn.flatrate || []), ...(inn.free || []), ...(inn.ads || [])]) });
     }
     // "Pick your top 10": every movie or show that is already out, optionally only what's on one streaming service.
     if (req.query.pick === 'movie' || req.query.pick === 'tv') {

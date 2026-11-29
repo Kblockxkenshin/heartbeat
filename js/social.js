@@ -41,9 +41,10 @@ export const S = {
 export const socialReady = () => !!(cloud.ready && cloud.user && cloud.profile?.username);
 
 /* ---------- avatars ---------- */
-const COLORS = [['#1F1F1F']];
+// Each person gets their own soft color (same color every time), so faces are easy to tell apart.
+const COLORS = [[86], [200], [262], [330], [24], [160], [46], [290], [8], [180]];
 const hue = s => [...String(s || '?')].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length;
-/** Round avatar: the photo if there is one, otherwise a gray circle with the first letter. */
+/** Round avatar: the photo if there is one, otherwise a tinted circle with the first letter. */
 export function avatar(p, size = 'sm', extra = '') {
   const name = p?.display_name || p?.username || '?';
   const [a] = COLORS[hue(p?.username)];
@@ -52,7 +53,7 @@ export function avatar(p, size = 'sm', extra = '') {
     ? `<img src="${esc(p.avatar_url)}" alt="" loading="lazy" decoding="async">` : '';
   const rk = RANK_CLASS[p?.rank] || '';
   const fr = p?.frame && /^[a-z]+$/.test(p.frame) ? ` fr-${p.frame}` : rk ? ` ${rk}` : '';
-  return `<span class="ava ${size} ${extra}${fr}" aria-hidden="true" style="background:${a}"><i>${letter}</i>${img}</span>`;
+  return `<span class="ava ${size} ${extra}${fr}" aria-hidden="true" style="--ah:${a}"><i>${letter}</i>${img}</span>`;
 }
 // A photo that fails to load falls back to the letter underneath.
 document.addEventListener('error', e => { if (e.target?.matches?.('.ava img')) e.target.remove(); }, true);

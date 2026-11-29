@@ -30,6 +30,7 @@ import { renderLegalDoc, renderLegalHub, renderContact, checkTerms } from './scr
 import { renderUpcoming, checkReminders } from './screens/upcoming.js';
 import { renderTaste, wantsTaste } from './screens/taste.js';
 import { maybeTour, startTour } from './tour.js';
+import { mountAssistant, placeAssistant } from './assistant.js';
 import { renderBoxOffice } from './screens/boxoffice.js';
 import { startTilt } from './motion.js';
 
@@ -165,6 +166,7 @@ function renderBase(r, keepScroll) {
   else (PAGES[r.p] || PAGES[''])[1](app);
   baseHash = key; baseRendered = key;
   if (r.p === '') tryTour();
+  mountAssistant(); placeAssistant(r.p);
   if (keepScroll) scrollTo(0, y); else scrollTo(0, 0);
   afterRender(app);
 }

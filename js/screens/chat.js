@@ -190,7 +190,9 @@ function roomTitle(info) {
 }
 function drawShell(app, r) {
   const i = r.info, o = i.other;
-  const sub = i.kind === 'dm' ? (o ? `${handle(o)}${o.friend ? ' · Friends' : ''}` : '') : `${i.members.length + 1} people`;
+  // Don't repeat the name: only show @handle when it's different from the display name.
+  const same = o && String(o.display_name || '').trim().toLowerCase() === String(o.username || '').toLowerCase();
+  const sub = i.kind === 'dm' ? (o ? [same ? '' : handle(o), o.friend ? 'Friends' : ''].filter(Boolean).join(' · ') : '') : `${i.members.length + 1} people`;
   const canSend = i.status === 'active' && (i.kind === 'group' || (o && o.can_send && o.status !== 'declined'));
   document.title = `${roomTitle(i)} — Chat`;
   app.innerHTML = `<div class="room">
