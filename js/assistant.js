@@ -128,13 +128,53 @@ async function act(a) {
 export function toggle(want = !open) {
   open = want; const p = $('#askp'), b = $('#askbtn'); if (!p) return;
   p.hidden = !open; b.setAttribute('aria-expanded', open); b.classList.toggle('on', open);
+  const hb = $('.hb', b); if (hb) { hb.style.transform = ''; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
   if (open) { draw(); setTimeout(() => $('#askin')?.focus(), 50); buzz(8); }
+}
+/**
+ * The corner heart works like a heart monitor: a bright dot draws the line,
+ * leaving a fading trail. When the dot hits the spike, the heart beats twice
+ * (lub-dub), flashes and sends out rings. Hovering makes the heart race.
+ */
+function pulse() {
+  const b = $('#askbtn'), svg = $('.hb', b), P = $('.hbt', b);
+  if (!svg || !P) return;
+  const trails = [...b.querySelectorAll('.hbt')], dot = $('.hbdot', b), flash = $('.hbflash', b), rings = [...b.querySelectorAll('.hbr')];
+  if (reduced()) { trails.forEach(t => { t.style.strokeDasharray = 'none'; }); dot.style.display = 'none'; return; }
+  let L = 0, spike = 0.5, ph = 0, last = performance.now(), beat = false, hover = false;
+  const W = [0.7, 0.34, 0.12];        // trail lengths (long + dim → short + bright)
+  const g = x => Math.exp(-(x * x) / 0.0009);
+  b.addEventListener('pointerenter', () => { hover = true; });
+  b.addEventListener('pointerleave', () => { hover = false; });
+  const setup = () => {
+    L = P.getTotalLength(); if (!L) return false;
+    for (let l = 0; l < L; l += 0.25) if (P.getPointAtLength(l).y < 8) { spike = l / L; break; }
+    trails.forEach((t, i) => { t.style.strokeDasharray = `${W[i] * L} ${L * 4}`; });
+    return true;
+  };
+  const frame = now => {
+    requestAnimationFrame(frame);
+    const dt = Math.min(now - last, 100); last = now;
+    if (b.hidden || document.hidden || b.classList.contains('on')) return;
+    if (!L && !setup()) return;
+    ph += dt / (hover ? 620 : 1250);
+    if (ph >= 1) { ph -= 1; beat = false; }
+    const hf = ph * 1.6;               // head runs past the end so the trail can leave
+    trails.forEach((t, i) => { t.style.strokeDashoffset = -(hf * L - W[i] * L); });
+    const pt = P.getPointAtLength(Math.min(hf, 1) * L);
+    dot.setAttribute('cx', pt.x); dot.setAttribute('cy', pt.y); dot.style.opacity = hf <= 1 ? 1 : 0;
+    if (!beat && hf >= spike) { beat = true; rings.forEach(r => { r.classList.remove('go'); void r.getBoundingClientRect(); r.classList.add('go'); }); }
+    const d = (hf - spike) / 1.6;
+    svg.style.transform = `scale(${1 + 0.15 * g(d - 0.015) + 0.08 * g(d - 0.13)})`;
+    flash.style.opacity = 0.6 * g(d - 0.015) + 0.28 * g(d - 0.13);
+  };
+  requestAnimationFrame(frame);
 }
 /** Put the button + panel on the page (once). */
 export function mountAssistant() {
   if ($('#askbtn')) return;
   document.body.insertAdjacentHTML('beforeend', `
-    <button id="askbtn" aria-label="Ask Heartbeat" aria-controls="askp" aria-expanded="false" title="Ask Heartbeat"><svg class="hbr" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 57C12 43 4 33 4 21 4 12 11 5 19.5 5c5.4 0 9.6 2.9 12.5 7.6C34.9 7.9 39.1 5 44.5 5 53 5 60 12 60 21c0 12-8 22-28 36z"/></svg><svg class="hbr" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 57C12 43 4 33 4 21 4 12 11 5 19.5 5c5.4 0 9.6 2.9 12.5 7.6C34.9 7.9 39.1 5 44.5 5 53 5 60 12 60 21c0 12-8 22-28 36z"/></svg><svg class="hb" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="hbg" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#3a4a0e"/><stop offset=".55" stop-color="#141a04"/><stop offset="1" stop-color="#070802"/></radialGradient><clipPath id="hbc"><path d="M32 57C12 43 4 33 4 21 4 12 11 5 19.5 5c5.4 0 9.6 2.9 12.5 7.6C34.9 7.9 39.1 5 44.5 5 53 5 60 12 60 21c0 12-8 22-28 36z"/></clipPath></defs><path class="hbf" d="M32 57C12 43 4 33 4 21 4 12 11 5 19.5 5c5.4 0 9.6 2.9 12.5 7.6C34.9 7.9 39.1 5 44.5 5 53 5 60 12 60 21c0 12-8 22-28 36z"/><g clip-path="url(#hbc)"><path class="hbgrid" d="M0 16H64M0 26H64M0 36H64M0 46H64M12 0V64M22 0V64M32 0V64M42 0V64M52 0V64"/><g class="hbline"><path d="M0 31h12l3-4 3 4h5l3 5 4-24 4 32 3-13h6l4-6 5 6h12m0 0h12l3-4 3 4h5l3 5 4-24 4 32 3-13h6l4-6 5 6h12"/></g></g><path class="hbs" d="M32 57C12 43 4 33 4 21 4 12 11 5 19.5 5c5.4 0 9.6 2.9 12.5 7.6C34.9 7.9 39.1 5 44.5 5 53 5 60 12 60 21c0 12-8 22-28 36z"/></svg><span class="askx" aria-hidden="true">×</span><span class="askbpm" aria-hidden="true">ASK</span></button>
+    <button id="askbtn" aria-label="Ask Heartbeat" aria-controls="askp" aria-expanded="false" title="Ask Heartbeat"><svg class="hbr" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 57C12 43 4 33 4 21 4 12 11 5 19.5 5c5.4 0 9.6 2.9 12.5 7.6C34.9 7.9 39.1 5 44.5 5 53 5 60 12 60 21c0 12-8 22-28 36z"/></svg><svg class="hbr" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 57C12 43 4 33 4 21 4 12 11 5 19.5 5c5.4 0 9.6 2.9 12.5 7.6C34.9 7.9 39.1 5 44.5 5 53 5 60 12 60 21c0 12-8 22-28 36z"/></svg><svg class="hb" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="hbg" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#3a4a0e"/><stop offset=".55" stop-color="#141a04"/><stop offset="1" stop-color="#070802"/></radialGradient><clipPath id="hbc"><path d="M32 57C12 43 4 33 4 21 4 12 11 5 19.5 5c5.4 0 9.6 2.9 12.5 7.6C34.9 7.9 39.1 5 44.5 5 53 5 60 12 60 21c0 12-8 22-28 36z"/></clipPath></defs><path class="hbf" d="M32 57C12 43 4 33 4 21 4 12 11 5 19.5 5c5.4 0 9.6 2.9 12.5 7.6C34.9 7.9 39.1 5 44.5 5 53 5 60 12 60 21c0 12-8 22-28 36z"/><path class="hbflash" d="M32 57C12 43 4 33 4 21 4 12 11 5 19.5 5c5.4 0 9.6 2.9 12.5 7.6C34.9 7.9 39.1 5 44.5 5 53 5 60 12 60 21c0 12-8 22-28 36z"/><g clip-path="url(#hbc)"><path class="hbgrid" d="M0 16H64M0 26H64M0 36H64M0 46H64M12 0V64M22 0V64M32 0V64M42 0V64M52 0V64"/><path class="hbt t1" d="M0 31h15l3-4 3 4h4l3 5 4-25 4 33 3-13h6l4-6 5 6h15"/><path class="hbt t2" d="M0 31h15l3-4 3 4h4l3 5 4-25 4 33 3-13h6l4-6 5 6h15"/><path class="hbt t3" d="M0 31h15l3-4 3 4h4l3 5 4-25 4 33 3-13h6l4-6 5 6h15"/><circle class="hbdot" r="2.6" cx="-9" cy="31"/></g><path class="hbs" d="M32 57C12 43 4 33 4 21 4 12 11 5 19.5 5c5.4 0 9.6 2.9 12.5 7.6C34.9 7.9 39.1 5 44.5 5 53 5 60 12 60 21c0 12-8 22-28 36z"/></svg><span class="askx" aria-hidden="true">×</span><span class="askbpm" aria-hidden="true">ASK</span></button>
     <section id="askp" role="dialog" aria-label="Ask Heartbeat" hidden>
       <header><span class="aico"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="mh" d="M32 57C12 43 4 33 4 21 4 12 11 5 19.5 5c5.4 0 9.6 2.9 12.5 7.6C34.9 7.9 39.1 5 44.5 5 53 5 60 12 60 21c0 12-8 22-28 36z"/><path class="ml" d="M8 31h14l3 5 4-18 4 24 3-11h20"/></svg></span><div><b>Ask Heartbeat</b><small>Movies, streaming, box office, help</small></div>
         <button class="aclr" id="askclr" aria-label="Clear chat">Clear</button><button class="aclose" id="askclose" aria-label="Close">×</button></header>
@@ -142,6 +182,7 @@ export function mountAssistant() {
       <form id="askf" autocomplete="off"><input id="askin" maxlength="200" placeholder="Ask about any movie or show…" aria-label="Ask a question" enterkeyhint="send"><button aria-label="Send"><i class="i i-send" aria-hidden="true"></i></button></form>
     </section>`);
   $('#askbtn').onclick = () => toggle();
+  pulse();
   $('#askclose').onclick = () => toggle(false);
   $('#askclr').onclick = () => { log = []; save(); draw(); };
   $('#askf').onsubmit = e => { e.preventDefault(); const i = $('#askin'); const v = i.value; i.value = ''; ask(v); };

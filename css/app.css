@@ -1970,24 +1970,30 @@ div.trow{cursor:default}
 /* ===== Ask Heartbeat (corner assistant) ===== */
 #askbtn{position:fixed;right:14px;bottom:calc(60px + 12px + env(safe-area-inset-bottom) + 24px);z-index:60;width:66px;height:66px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
 #askbtn>*{grid-area:1/1}
-#askbtn .hb{width:66px;height:66px;overflow:visible;animation:hbeat 1.2s cubic-bezier(.3,0,.3,1) infinite;filter:drop-shadow(0 0 10px rgba(198,244,50,.45)) drop-shadow(0 8px 18px rgba(0,0,0,.7));transition:filter .2s}
+#askbtn .hb{width:66px;height:66px;overflow:visible;transform-origin:50% 55%;will-change:transform;filter:drop-shadow(0 0 10px rgba(198,244,50,.45)) drop-shadow(0 8px 18px rgba(0,0,0,.7));transition:filter .2s}
 #askbtn:hover .hb{filter:drop-shadow(0 0 18px rgba(198,244,50,.75)) drop-shadow(0 8px 18px rgba(0,0,0,.7))}
 @keyframes hbeat{0%{transform:scale(1)}12%{transform:scale(1.14)}22%{transform:scale(.97)}32%{transform:scale(1.09)}48%,100%{transform:scale(1)}}
 .hbf{fill:url(#hbg)}
 .hbs{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linejoin:round}
 .hbgrid{stroke:rgba(198,244,50,.09);stroke-width:.6;fill:none}
-.hbline{animation:hbscan 1.2s linear infinite}
-.hbline path{fill:none;stroke:#E6FF8A;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2.5px #C6F432)}
-@keyframes hbscan{from{transform:translateX(0)}to{transform:translateX(-64px)}}
-#askbtn .hbr{width:66px;height:66px;fill:none;stroke:var(--accent);stroke-width:1.6;opacity:0;animation:hbring 1.2s ease-out infinite;pointer-events:none}
-#askbtn .hbr+.hbr{animation-delay:.24s;stroke-width:1}
-@keyframes hbring{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.7);opacity:0}}
+.hbflash{fill:#C6F432;opacity:0;mix-blend-mode:screen}
+.hbt{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:0 999}
+.hbt.t1{stroke:rgba(198,244,50,.22);stroke-width:2.2}
+.hbt.t2{stroke:rgba(214,255,90,.55);stroke-width:2.5}
+.hbt.t3{stroke:#F2FFC2;stroke-width:2.8;filter:drop-shadow(0 0 2px #C6F432)}
+.hbdot{fill:#fff;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px #C6F432)}
+#askbtn .hbr{width:66px;height:66px;fill:none;stroke:var(--accent);stroke-width:1.8;opacity:0;pointer-events:none;transform-origin:50% 55%}
+#askbtn .hbr.go{animation:hbring .95s cubic-bezier(.1,.6,.3,1) both}
+#askbtn .hbr+.hbr.go{animation-delay:.16s;stroke-width:1.1}
+@keyframes hbring{0%{transform:scale(1);opacity:.85}100%{transform:scale(1.85);opacity:0}}
 #askbtn .askbpm{align-self:end;justify-self:center;transform:translateY(14px);font:700 9.5px/1 var(--font,inherit);letter-spacing:.18em;color:var(--accent);background:#0A0A0A;border:1px solid rgba(198,244,50,.45);padding:3px 6px 3px 8px;border-radius:999px;box-shadow:0 0 10px rgba(198,244,50,.25)}
 #askbtn .askx{display:none;color:#0A0A0A;font-size:26px;font-weight:600;line-height:1;transform:translateY(-2px);z-index:1}
 #askbtn:active .hb{transform:scale(.9)}
-#askbtn.on .hb{animation:none}
+#askbtn.pop .hb{animation:hbpop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes hbpop{0%{transform:scale(.62) rotate(-14deg)}60%{transform:scale(1.12) rotate(4deg)}100%{transform:none}}
+#askbtn.on .askx{animation:hbpop .45s cubic-bezier(.2,1.6,.4,1)}
 #askbtn.on .hbf{fill:var(--accent)}
-#askbtn.on .hbline,#askbtn.on .hbgrid,#askbtn.on .hbr,#askbtn.on .askbpm{display:none}
+#askbtn.on .hbt,#askbtn.on .hbdot,#askbtn.on .hbflash,#askbtn.on .hbgrid,#askbtn.on .hbr,#askbtn.on .askbpm{display:none}
 #askbtn.on .askx{display:block}
 #askbtn[hidden]{display:none}
 @media (min-width:768px){#askbtn{bottom:28px;right:28px}#askbtn .hb,#askbtn .hbr{width:72px;height:72px}}
@@ -2027,7 +2033,7 @@ div.trow{cursor:default}
 #askf input{flex:1;min-width:0;background:#161616;border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:11px 16px;color:var(--text);font:inherit;font-size:15px}
 #askf input:focus{outline:none;border-color:rgba(198,244,50,.5);box-shadow:0 0 0 3px rgba(198,244,50,.12)}
 #askf button{width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:#0A0A0A;display:grid;place-items:center;font-size:18px;cursor:pointer;flex:none}
-@media (prefers-reduced-motion:reduce){#askbtn .hb,.hbline,#askbtn .hbr,.aico svg,.aico .ml,.tv-fab svg,.tv-fab .ml,#askp{animation:none}.aico .ml,.tv-fab .ml{stroke-dasharray:none}}
+@media (prefers-reduced-motion:reduce){#askbtn .hb,#askbtn.pop .hb,#askbtn .askx,#askbtn .hbr.go,.aico svg,.aico .ml,.tv-fab svg,.tv-fab .ml,#askp{animation:none}.aico .ml,.tv-fab .ml{stroke-dasharray:none}}
 /* tutorial slide art for the assistant */
 .tv-ask{display:block}
 .tv-q{position:absolute;top:22px;right:24px;background:var(--accent);color:#0A0A0A;font-size:13px;padding:7px 11px;border-radius:14px 14px 4px 14px;opacity:0;animation:tchip .35s .3s ease forwards}
