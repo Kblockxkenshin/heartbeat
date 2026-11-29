@@ -69,6 +69,7 @@ export function pageSwap(update, tabAt) {
 }
 export function screenIn(tabAt, quiet = false) {
   const app = document.getElementById('app'); if (!app) return;
+  if (quiet) quietSplit();
   if (quiet || vt) {
     // Inside a page transition the whole page moves as one piece, so cards don't animate on their own.
     app.dataset.dir = 'keep'; calmUntil = performance.now() + (vt ? 700 : 500);
@@ -99,6 +100,7 @@ function countText(b) {
 function settle(el) { el.classList.remove('rv', 'rvin'); el.style.removeProperty('--rd'); }
 function scan() {
   queued = false;
+  aweScan();
   const app = document.getElementById('app'); if (!app) return;
   app.querySelectorAll(SEL).forEach(el => {
     if (el.dataset.rv || el.closest(SKIP) || el.style.opacity === '0') return;
@@ -133,4 +135,96 @@ export function startLife() {
     w.innerHTML = `<i style="left:${e.clientX - r.left}px;top:${e.clientY - r.top}px;width:${s}px;height:${s}px"></i>`;
     host.appendChild(w); setTimeout(() => w.remove(), 650);
   }, { passive: true });
+}
+
+/* ---------- the "wow" layer: a few effects that react to you ---------- */
+const HEART = 'M32 57C12 43 4 33 4 21 4 12 11 5 19.5 5c5.4 0 9.6 2.9 12.5 7.6C34.9 7.9 39.1 5 44.5 5 53 5 60 12 60 21c0 12-8 22-28 36z';
+/** A little burst of hearts from a point on the screen. */
+export function burst(x, y, n = 9, size = 1) {
+  if (reduced()) return;
+  const box = document.createElement('div'); box.className = 'hburst'; box.setAttribute('aria-hidden', 'true');
+  box.style.left = x + 'px'; box.style.top = y + 'px';
+  let html = '<b class="hb-ring"></b>';
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.random() * 0.5, d = (46 + Math.random() * 40) * size, s = (0.5 + Math.random() * 0.6) * size;
+    html += `<i style="--x:${(Math.cos(a) * d).toFixed(1)}px;--y:${(Math.sin(a) * d - 18 * size).toFixed(1)}px;--s:${s.toFixed(2)};--r:${(Math.random() * 60 - 30).toFixed(0)}deg;--t:${(560 + Math.random() * 260).toFixed(0)}ms"><svg viewBox="0 0 64 64"><path d="${HEART}"/></svg></i>`;
+  }
+  box.innerHTML = html; document.body.appendChild(box); setTimeout(() => box.remove(), 1000);
+}
+
+/** Split a headline into words that rise in one after another. */
+function splitWords(h) {
+  if (h.dataset.split) return; h.dataset.split = 1;
+  let i = 0;
+  const walk = node => {
+    [...node.childNodes].forEach(c => {
+      if (c.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        c.textContent.split(/(\s+)/).forEach(part => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+          const w = document.createElement('span'); w.className = 'w';
+          const inner = document.createElement('span'); inner.textContent = part; inner.style.setProperty('--i', i++);
+          w.appendChild(inner); frag.appendChild(w);
+        });
+        c.replaceWith(frag);
+      } else if (c.nodeType === 1) walk(c);
+    });
+  };
+  walk(h);
+  if (performance.now() < quietUntil) h.classList.add('still');
+}
+let quietUntil = 0;
+export function quietSplit() { quietUntil = performance.now() + 500; }
+
+/** Home page: a soft glow taken from today's pick, breathing behind everything. */
+function ambient() {
+  let amb = document.getElementById('amb');
+  const home = document.querySelector('#app .screen.home'), src = home?.querySelector('.pick .poster img')?.getAttribute('src');
+  if (!home || !src) { amb?.classList.remove('on'); return; }
+  if (!amb) { amb = document.createElement('div'); amb.id = 'amb'; amb.setAttribute('aria-hidden', 'true'); document.body.prepend(amb); }
+  if (amb.dataset.src !== src) {
+    amb.dataset.src = src;
+    const img = new Image(); img.decoding = 'async'; img.alt = ''; img.src = src;
+    img.onload = () => { amb.innerHTML = ''; amb.appendChild(img); requestAnimationFrame(() => amb.classList.add('on')); };
+  } else amb.classList.add('on');
+}
+export function aweScan() {
+  document.querySelectorAll('#app .screen h1.display, #app .screen > header h1, #app .screen .hhead h1').forEach(splitWords);
+  ambient();
+}
+
+export function startAwe() {
+  if (reduced()) return;
+  const fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
+  let raf = 0, ev = null;
+  // Cards light up under your cursor; today's pick tilts in 3D and catches the light.
+  const move = () => {
+    raf = 0; const e = ev; if (!e) return;
+    const card = e.target.closest?.('.card');
+    if (card && !card.closest('.room, #askp, .qcard')) {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${e.clientX - r.left}px`); card.style.setProperty('--my', `${e.clientY - r.top}px`);
+      card.classList.add('lit');
+      if (card.classList.contains('pick') && (fine || e.type === 'pointerdown' || e.pressure > 0)) {
+        const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
+        card.style.setProperty('--rx', `${(-py * 9).toFixed(2)}deg`); card.style.setProperty('--ry', `${(px * 12).toFixed(2)}deg`);
+        card.style.setProperty('--px', (px * -10).toFixed(1)); card.style.setProperty('--py', (py * -8).toFixed(1));
+        card.classList.add('tilt');
+      }
+    }
+  };
+  const on = e => { ev = e; if (!raf) raf = requestAnimationFrame(move); };
+  document.addEventListener('pointermove', on, { passive: true });
+  document.addEventListener('pointerdown', on, { passive: true });
+  const reset = card => { card.classList.remove('lit', 'tilt'); ['--rx', '--ry', '--px', '--py'].forEach(k => card.style.removeProperty(k)); };
+  document.addEventListener('pointerout', e => { const c = e.target.closest?.('.card'); if (c && !c.contains(e.relatedTarget)) reset(c); }, { passive: true });
+  document.addEventListener('pointerup', e => { const c = e.target.closest?.('.card.pick'); if (c && e.pointerType !== 'mouse') reset(c); }, { passive: true });
+  document.addEventListener('pointercancel', e => { const c = e.target.closest?.('.card'); if (c) reset(c); }, { passive: true });
+  // Rating hearts on a title page pop with a small burst.
+  document.addEventListener('click', e => {
+    const b = e.target.closest?.('.hearts button'); if (!b) return;
+    const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 6, 0.6);
+  });
+  aweScan();
 }

@@ -7,6 +7,7 @@ import { SVCS } from './taste.js';
 import { BYID } from '../data.js';
 import { idOf } from '../cloud.js';
 import { qrCoach } from '../tour.js';
+import { burst } from '../motion.js';
 
 let session = 0;
 /* ---------- The deck: every released movie and show, shuffled with a taste-aware algorithm ----------
@@ -169,6 +170,7 @@ function fling(card, kind) {
   const id = card.dataset.id;
   const to = { loved: 'translate(140%,-10%) rotate(24deg)', disliked: 'translate(-140%,-10%) rotate(-24deg)', unseen: 'translate(0,-130%)' }[kind];
   card.querySelectorAll('.stamp').forEach(s => s.style.opacity = s.classList.contains({ loved: 'love', disliked: 'nope', unseen: 'unseen' }[kind]) ? 1 : 0);
+  if (kind === 'loved') { const r = card.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height * 0.42, 12, 1.4); }
   card.style.transition = 'transform .35s ease-in'; card.style.transform = to;
   if (kind === 'loved') { const r = card.getBoundingClientRect(); hearts(r.x + r.width / 2, r.y + r.height / 2, 12); }
   buzz(kind === 'loved' ? [12, 30, 12] : 12);

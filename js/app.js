@@ -32,7 +32,7 @@ import { renderTaste, wantsTaste } from './screens/taste.js';
 import { maybeTour, startTour } from './tour.js';
 import { mountAssistant, placeAssistant } from './assistant.js';
 import { renderBoxOffice } from './screens/boxoffice.js';
-import { startTilt, startLife, screenIn, pageSwap } from './motion.js';
+import { startTilt, startLife, screenIn, pageSwap, startAwe } from './motion.js';
 
 TITLES.forEach(apply); // use cached TMDB info right away
 
@@ -397,7 +397,7 @@ addEventListener('hashchange', () => render());
 let wasWide = wide();
 addEventListener('resize', () => { if (wide() !== wasWide) { wasWide = wide(); baseRendered = null; render(true); } });
 topbar();
-startTilt(); startLife();
+startTilt(); startLife(); startAwe();
 setTimeout(() => checkReminders(), 2500);
 netBanner();
 render();

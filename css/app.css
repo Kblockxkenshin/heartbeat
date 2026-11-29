@@ -2123,3 +2123,34 @@ html[data-vt=fade]::view-transition-new(root){animation:vtfade .26s ease-out bot
 @keyframes scrl{from{opacity:0;transform:translate3d(-60px,0,0)}to{opacity:1;transform:none}}
 @keyframes scrup{from{opacity:0;transform:translate3d(0,28px,0)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+/* ===== The "wow" layer ===== */
+/* cards light up under your cursor or finger */
+.card.lit{background-image:radial-gradient(320px circle at var(--mx) var(--my),rgba(198,244,50,.075),transparent 65%);border-color:rgba(198,244,50,.22)}
+/* today's pick: 3D tilt, poster floats, light glides across */
+.card.pick{position:relative;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .7s var(--spring),border-color .3s,box-shadow .5s;overflow:hidden;isolation:isolate}
+.card.pick.tilt{transition:transform .12s linear,border-color .3s,box-shadow .5s;box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(198,244,50,.18)}
+.card.pick .poster{transform:translate3d(calc(var(--px,0) * 1px),calc(var(--py,0) * 1px),0);transition:transform .7s var(--spring);box-shadow:0 14px 34px rgba(0,0,0,.55)}
+.card.pick.tilt .poster{transition:transform .12s linear}
+.card.pick::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;border-radius:inherit;background:radial-gradient(420px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.1),transparent 55%);opacity:0;transition:opacity .4s}
+.card.pick.tilt::after{opacity:1}
+/* headline words rise in, one after another */
+.w{display:inline-block;overflow:hidden;vertical-align:bottom;padding:0 .1em .14em 0;margin:0 -.1em -.14em 0}
+.w>span{display:inline-block;animation:wrise .9s var(--spring) both;animation-delay:calc(var(--i) * 70ms + 80ms)}
+.still .w>span{animation:none}
+@keyframes wrise{from{transform:translate3d(0,105%,0) rotate(4deg);opacity:0}to{transform:none;opacity:1}}
+/* home: a soft glow from today's pick, breathing behind the page */
+#amb{position:fixed;inset:-12vh -12vw;z-index:-1;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
+#amb.on{opacity:.3}
+#amb img{width:100%;height:100%;object-fit:cover;filter:blur(70px) saturate(1.5);transform:scale(1.1);animation:breathe 14s ease-in-out infinite alternate;will-change:transform}
+@keyframes breathe{from{transform:scale(1.1) translate3d(-2%,-1%,0)}to{transform:scale(1.25) translate3d(2%,2%,0)}}
+#amb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,10,.2),#0A0A0A 75%)}
+/* heart burst */
+.hburst{position:fixed;z-index:200;width:0;height:0;pointer-events:none}
+.hburst i{position:absolute;left:-10px;top:-10px;width:20px;height:20px;animation:hfly var(--t) cubic-bezier(.15,.8,.3,1) forwards}
+.hburst svg{width:100%;height:100%;fill:var(--accent);filter:drop-shadow(0 0 6px rgba(198,244,50,.7))}
+.hburst i:nth-child(3n) svg{fill:#F2FFC2}
+@keyframes hfly{0%{transform:translate3d(0,0,0) scale(0) rotate(0);opacity:1}60%{opacity:1}100%{transform:translate3d(var(--x),var(--y),0) scale(var(--s)) rotate(var(--r));opacity:0}}
+.hb-ring{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:2px solid var(--accent);animation:hring .6s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes hring{from{transform:scale(.2);opacity:1}to{transform:scale(1.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.w>span,#amb img{animation:none}.card.pick{transform:none}}
+html{background:#0A0A0A}body{background:transparent}
