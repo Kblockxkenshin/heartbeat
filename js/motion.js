@@ -78,7 +78,7 @@ export function screenIn(tabAt, quiet = false) {
 }
 
 // What rises into view while you scroll. Graphs, Quick Rate, chat and the box office lists have their own motion.
-const SEL = '.card, .linkcard, .pcard, .stat3 > *, .screen h2, .screen h3, .me-head, .journey-sum, .dres, .pick, .uprow > h3';
+const SEL = '.bohero, .card, .linkcard, .pcard, .stat3 > *, .screen h2, .screen h3, .me-head, .journey-sum, .dres, .pick, .uprow > h3';
 const SKIP = '#askp, .room, .qcard, .tour, #gdrop, #bom, #bolist, .chartcard, #hb, .tcards, [data-norv]';
 let io = null, mo = null, queued = false, calmUntil = 0;
 
@@ -221,6 +221,49 @@ export function startAwe() {
   document.addEventListener('pointerout', e => { const c = e.target.closest?.('.card'); if (c && !c.contains(e.relatedTarget)) reset(c); }, { passive: true });
   document.addEventListener('pointerup', e => { const c = e.target.closest?.('.card.pick'); if (c && e.pointerType !== 'mouse') reset(c); }, { passive: true });
   document.addEventListener('pointercancel', e => { const c = e.target.closest?.('.card'); if (c) reset(c); }, { passive: true });
+  // Heartbeat graph: slide across it and a guide line + label follows you.
+  const scrub = e => {
+    const rect = e.target.closest?.('#hb rect[data-pt]'); const hb = e.target.closest?.('#hb');
+    if (!hb) return;
+    const svg = hb.querySelector('svg.hbg'), g = svg?.querySelector('.hbscrub'); if (!g) return;
+    let tip = hb.querySelector('.hbtip');
+    if (!rect) { g.setAttribute('opacity', 0); tip?.classList.remove('on'); return; }
+    const x = +rect.dataset.x, y = +rect.dataset.y, vb = svg.viewBox.baseVal, r = svg.getBoundingClientRect(), k = r.width / vb.width;
+    g.querySelector('line').setAttribute('x1', x); g.querySelector('line').setAttribute('x2', x);
+    const c = g.querySelector('circle'); c.setAttribute('cx', x); c.setAttribute('cy', y); g.setAttribute('opacity', 1);
+    if (!tip) { tip = document.createElement('div'); tip.className = 'hbtip'; hb.style.position = 'relative'; hb.appendChild(tip); }
+    if (tip.dataset.i !== rect.dataset.pt) { tip.dataset.i = rect.dataset.pt; tip.textContent = rect.dataset.l; }
+    const left = Math.min(Math.max(x * k, 70), r.width - 70);
+    tip.style.transform = `translate3d(${left}px,${(y * k - 44).toFixed(0)}px,0) translateX(-50%)`; tip.classList.add('on');
+  };
+  document.addEventListener('pointermove', scrub, { passive: true });
+  document.addEventListener('pointerdown', scrub, { passive: true });
+  document.addEventListener('pointerleave', e => { if (e.target.id === 'hb') scrub({ target: e.target }); }, { capture: true, passive: true });
+  // Computer only: a soft ring follows the mouse and swells over anything clickable; main buttons lean toward it.
+  if (fine) {
+    const ring = document.createElement('div'); ring.id = 'cring'; ring.setAttribute('aria-hidden', 'true'); document.body.appendChild(ring);
+    let tx = -100, ty = -100, x = -100, y = -100, mag = null, run = false;
+    const tick = () => {
+      x += (tx - x) * 0.22; y += (ty - y) * 0.22;
+      ring.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+      if (Math.abs(tx - x) + Math.abs(ty - y) > 0.3) requestAnimationFrame(tick); else run = false;
+    };
+    document.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return;
+      tx = e.clientX; ty = e.clientY; if (!run) { run = true; requestAnimationFrame(tick); }
+      const t = e.target.closest?.('a, button, [role=button], input, select, textarea, label');
+      ring.classList.toggle('big', !!t && !t.matches('input, textarea')); ring.classList.toggle('txt', !!t && t.matches('input, textarea'));
+      const m = e.target.closest?.('.bh-cta, .btn:not(.ghost):not(.sm), .sendbtn, #askbtn');
+      if (mag && mag !== m) { mag.style.translate = ''; mag = null; }
+      if (m) { const r = m.getBoundingClientRect(); m.style.translate = `${((e.clientX - r.left - r.width / 2) * 0.18).toFixed(1)}px ${((e.clientY - r.top - r.height / 2) * 0.25).toFixed(1)}px`; mag = m; }
+    }, { passive: true });
+    document.addEventListener('pointerdown', () => ring.classList.add('press'), { passive: true });
+    document.addEventListener('pointerup', () => ring.classList.remove('press'), { passive: true });
+    document.documentElement.addEventListener('mouseleave', () => { ring.style.opacity = 0; });
+    document.documentElement.addEventListener('mouseenter', () => { ring.style.opacity = ''; });
+  }
+  // Phones that support it: a tiny tap feel on the bottom bar and the box office card.
+  document.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && e.target.closest?.('.pillbar a, .bohero, .qbtns button')) navigator.vibrate?.(8); }, { passive: true });
   // Rating hearts on a title page pop with a small burst.
   document.addEventListener('click', e => {
     const b = e.target.closest?.('.hearts button'); if (!b) return;

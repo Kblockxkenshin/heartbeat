@@ -29,8 +29,18 @@ export function renderHome(app) {
     <p class="eyebrow">${hi}${displayName() !== 'You' ? ', ' + esc(displayName()) : ''}</p>
     <h1 class="display">Rate the journey, <em>not just the ending.</em></h1>
   </header>
-  <nav class="incine" aria-label="Indian cinema">
-    <a class="card linkcard" href="#/boxoffice"><i class="i i-chart-line" aria-hidden="true"></i><span><b>Box office</b><span class="meta">Hits, flops, ₹ crore</span></span></a>
+  <a class="bohero" href="#/boxoffice" aria-label="Open Box Office: hits, flops and the money, day by day">
+    <span class="bh-glow" aria-hidden="true"></span>
+    <span class="bh-top"><span class="bh-live"><i></i>LIVE</span><span class="bh-k">Box office</span></span>
+    <span class="bh-title">Who's winning at the box office?</span>
+    <span class="bh-sub">Hits, flops and the money, day by day. India in ₹ crore, Hollywood in dollars.</span>
+    <span class="bh-race" aria-hidden="true"><span class="bh-cap">Biggest movies of ${new Date().getFullYear()} so far · worldwide</span><span class="bh-bars"></span></span>
+    <span class="bh-chart" aria-hidden="true"><svg viewBox="0 0 300 90" preserveAspectRatio="none"><defs><linearGradient id="bhg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C6F432" stop-opacity=".35"/><stop offset="1" stop-color="#C6F432" stop-opacity="0"/></linearGradient></defs>
+      <path class="bh-area" d="M0 82 C30 80 40 60 60 58 S90 66 110 50 S140 22 165 30 S200 52 225 36 S265 8 300 12 L300 90 L0 90Z" fill="url(#bhg)"/>
+      <path class="bh-line" d="M0 82 C30 80 40 60 60 58 S90 66 110 50 S140 22 165 30 S200 52 225 36 S265 8 300 12" pathLength="1"/></svg></span>
+    <span class="bh-cta">Open Box Office <i class="i i-arrow-right" aria-hidden="true"></i></span>
+  </a>
+  <nav class="incine one" aria-label="Upcoming">
     <a class="card linkcard" href="#/upcoming"><i class="i i-calendar-days" aria-hidden="true"></i><span><b>Upcoming</b><span class="meta">India + Hollywood</span></span></a>
   </nav>
 
@@ -72,4 +82,28 @@ export function renderHome(app) {
   hydratePosters(app);
   fillHomeFriends(app);
   fillHomePlay(app);
+  fillBoxHero(app);
+}
+
+// Home box office card: this year's top 5 worldwide grossers (TMDB), as bars that race in.
+let boTop = null;
+const money = v => v >= 1e9 ? `$${(v / 1e9).toFixed(2)}B` : `$${Math.round(v / 1e6)}M`;
+async function fillBoxHero(app) {
+  const el = app.querySelector('.bh-bars'); if (!el) return;
+  try {
+    if (!boTop) {
+      const d = await fetch(`/api/tmdb?hw=top&year=${new Date().getFullYear()}&page=1`).then(r => r.ok ? r.json() : Promise.reject());
+      boTop = (d.results || []).filter(x => x.revenue_usd).sort((a, b) => b.revenue_usd - a.revenue_usd).slice(0, 5);
+    }
+    if (!boTop.length || !document.body.contains(el)) return;
+    const max = boTop[0].revenue_usd;
+    el.innerHTML = boTop.map((x, i) => `<span class="bh-row" style="--w:${(x.revenue_usd / max * 100).toFixed(1)}%;--i:${i}"><b class="bh-n">${esc(x.name)}</b><span class="bh-bar"><i></i></span><span class="bh-v" data-v="${x.revenue_usd}">${money(x.revenue_usd)}</span></span>`).join('');
+    el.closest('.bohero')?.classList.add('has-race');
+    // count the money up as the bars grow
+    el.querySelectorAll('.bh-v').forEach((v, i) => {
+      const end = +v.dataset.v, t0 = performance.now() + 250 + i * 90;
+      const step = now => { const p = Math.max(0, Math.min(1, (now - t0) / 1100)); v.textContent = money(end * (1 - Math.pow(1 - p, 3))); if (p < 1 && document.body.contains(v)) requestAnimationFrame(step); else v.textContent = money(end); };
+      requestAnimationFrame(step);
+    });
+  } catch (e) { /* the card still works as a link without the bars */ }
 }

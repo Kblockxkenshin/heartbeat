@@ -55,12 +55,23 @@ export function heartbeatSVG(t, J, sel) {
   let d = `M${xs[0]},${ys[0]}`;
   for (let i = 0; i < n - 1; i++) { const x0 = xs[i - 1] ?? xs[i], y0 = ys[i - 1] ?? ys[i], x3 = xs[i + 2] ?? xs[i + 1], y3 = ys[i + 2] ?? ys[i + 1]; d += ` C${xs[i] + (xs[i + 1] - x0) / 6},${ys[i] + (ys[i + 1] - y0) / 6} ${xs[i + 1] - (x3 - xs[i]) / 6},${ys[i + 1] - (y3 - ys[i]) / 6} ${xs[i + 1]},${ys[i + 1]}`; }
   const step = n > 1 ? (W - 2 * P) / (n - 1) : W, every = n > 12 ? 3 : n > 8 ? 2 : 1, pk = argmax(vals);
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Heartbeat graph: how people felt across ${esc(t.name)}" style="display:block;font-family:Inter,system-ui,sans-serif">
+  // First time a title's graph is shown it draws itself; after that (e.g. tapping a point) it stays put.
+  const fresh = !DRAWN.has(t.id); DRAWN.add(t.id);
+  const area = `${d} L${xs[n - 1]},${bot} L${xs[0]},${bot} Z`, uid = 'g' + String(t.id).replace(/\W/g, '');
+  return `<svg class="hbg${fresh ? ' fresh' : ''}" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Heartbeat graph: how people felt across ${esc(t.name)}" style="display:block;font-family:Inter,system-ui,sans-serif;overflow:visible">
+  <defs><linearGradient id="${uid}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C6F432" stop-opacity=".32"/><stop offset="1" stop-color="#C6F432" stop-opacity="0"/></linearGradient>
+  <filter id="${uid}f" x="-10%" y="-40%" width="120%" height="180%"><feGaussianBlur stdDeviation="4"/></filter></defs>
   <line x1="${P}" x2="${W - P}" y1="${bot}" y2="${bot}" stroke="#1F1F1F" stroke-width="1"/>
-  <path d="${d}" fill="none" stroke="#C6F432" stroke-width="2" stroke-linecap="round"/>
-  <text x="${xs[pk]}" y="${ys[pk] - 14}" text-anchor="middle" font-size="10" letter-spacing="1" fill="#8A8A8A">PEAK</text>
-  ${xs.map((x, i) => `<circle cx="${x}" cy="${ys[i]}" r="${i === sel ? 6 : 3.5}" fill="${i === sel ? '#C6F432' : '#0A0A0A'}" stroke="${i === sel ? '#C6F432' : '#8A8A8A'}" stroke-width="1.5"/>`).join('')}
+  <path class="hbarea" d="${area}" fill="url(#${uid}a)"/>
+  <path class="hbglow" d="${d}" fill="none" stroke="#C6F432" stroke-width="6" stroke-linecap="round" filter="url(#${uid}f)" opacity=".55" pathLength="1"/>
+  <path class="hbline" d="${d}" fill="none" stroke="#C6F432" stroke-width="2.4" stroke-linecap="round" pathLength="1"/>
+  <circle class="hbcomet" r="3.2" fill="#fff"><animateMotion dur="3.4s" begin="${fresh ? '1.6s' : '0s'}" repeatCount="indefinite" path="${d}" keyPoints="0;1" keyTimes="0;1" calcMode="linear"/></circle>
+  <g class="hbpeak" style="--d:${(pk / Math.max(1, n - 1) * 1.3 + 0.2).toFixed(2)}s"><circle class="pkring" cx="${xs[pk]}" cy="${ys[pk]}" r="7" fill="none" stroke="#C6F432" stroke-width="1.5"/><circle cx="${xs[pk]}" cy="${ys[pk]}" r="4" fill="#C6F432"/>
+  <text x="${xs[pk]}" y="${ys[pk] - 14}" text-anchor="middle" font-size="10" font-weight="600" letter-spacing="1.5" fill="#C6F432">PEAK</text></g>
+  ${xs.map((x, i) => `<circle class="hbpt" style="--d:${(i / Math.max(1, n - 1) * 1.3 + 0.15).toFixed(2)}s" cx="${x}" cy="${ys[i]}" r="${i === sel ? 6 : 3.5}" fill="${i === sel ? '#C6F432' : '#0A0A0A'}" stroke="${i === sel ? '#C6F432' : '#8A8A8A'}" stroke-width="1.5"/>`).join('')}
   ${J.tl.map((x, i) => i % every === 0 || i === n - 1 ? `<text x="${xs[i]}" y="${bot + 18}" fill="#8A8A8A" font-size="10" font-weight="500" text-anchor="middle">${esc(x.s)}</text>` : '').join('')}
-  ${xs.map((x, i) => `<rect data-pt="${i}" x="${x - step / 2}" y="0" width="${step}" height="${H}" fill="transparent" style="cursor:pointer"><title>${esc(J.tl[i].l)}</title></rect>`).join('')}
+  <g class="hbscrub" opacity="0"><line y1="${top - 14}" y2="${bot}" stroke="#C6F432" stroke-opacity=".5" stroke-dasharray="3 3"/><circle r="5" fill="#C6F432"/></g>
+  ${xs.map((x, i) => `<rect data-pt="${i}" data-x="${x}" data-y="${ys[i]}" data-l="${esc(J.tl[i].l)}" x="${x - step / 2}" y="0" width="${step}" height="${H}" fill="transparent" style="cursor:pointer"><title>${esc(J.tl[i].l)}</title></rect>`).join('')}
   </svg>`;
 }
+const DRAWN = new Set();

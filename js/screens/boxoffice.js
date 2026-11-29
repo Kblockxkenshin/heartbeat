@@ -116,6 +116,11 @@ async function rpc(fn, args) {
 const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const same = (a, b) => { const x = norm(a), y = norm(b); return !!x && !!y && (x === y || x.startsWith(y + ' ') || y.startsWith(x + ' ')); };
 const range = r => r.high != null && +r.high > +r.low ? `₹${Math.round(r.low).toLocaleString('en-IN')}–${Math.round(r.high).toLocaleString('en-IN')} Cr` : cr(+r.low);
+// Chart polish: glowing line, soft gradient fill under it, and a pulsing dot on the latest day.
+const rgba = (hex, a) => { const h = String(hex || '#C6F432').replace('#', ''), n = parseInt(h.length === 3 ? h.replace(/./g, c => c + c) : h, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+const fillOf = (E, c) => ({ color: new E.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: rgba(c, 0.32) }, { offset: 1, color: rgba(c, 0) }]) });
+const pulseAt = (x, y, c) => ({ type: 'effectScatter', data: [[x, y]], symbolSize: 9, z: 6, silent: true, tooltip: { show: false }, rippleEffect: { scale: 3.6, brushType: 'stroke', period: 2.2 },
+  itemStyle: { color: c, shadowBlur: 14, shadowColor: c }, animationDelay: 1500 });
 const tmdbGet = url => fetch(url).then(r => r.ok ? r.json() : Promise.reject(new Error('TMDB')));
 /** Best TMDB match for a title (+ year, language). Spelling-tolerant: "Baahubali" = "Bāhubali", "KGF" = "K.G.F". Short titles ("War", "2.0") need the year and language to match. */
 const skel = s => norm(s).replace(/[^a-z0-9]/g, '').replace(/[aeiouy]/g, '').replace(/(.)\1+/g, '$1');
@@ -514,7 +519,7 @@ async function drawChart(wrap, m, days, info) {
   S.D.forEach((d, i) => { if (d.note && i) marks.push([i, d.note]); });
   const mono = '"Geist Mono", ui-monospace, monospace';
   chartInst.setOption({
-    animationDuration: 900, animationEasing: 'cubicOut', animationDurationUpdate: 600, animationEasingUpdate: 'cubicOut',
+    animationDuration: 1800, animationEasing: 'quarticOut', animationDurationUpdate: 700, animationEasingUpdate: 'cubicOut',
     grid: { left: 8, right: 16, top: 24, bottom: 8, containLabel: true },
     textStyle: { fontFamily: mono },
     xAxis: { type: 'category', boundaryGap: false, data: S.D.map(d => 'D' + d.day), axisLine: { lineStyle: { color: '#1F1F1F' } }, axisTick: { show: false },
@@ -527,14 +532,14 @@ async function drawChart(wrap, m, days, info) {
         return `<b>Day ${d.day}</b> · ${esc(fmtDate(d.date))}${d.note ? ` · ${esc(d.note)}` : ''}<br><span style="color:#8A8A8A">Daily</span> ${cr(S.daily[i])}<br><span style="color:#8A8A8A">Total</span> ${cr(S.cum[i])}${d.est ? '<br><span style="color:#8A8A8A">Estimated (filled in between reports)</span>' : ''}`; } },
     series: [{
       type: 'line', data: S.V.map((v, i) => ({ value: +v.toFixed(2), symbolSize: S.D[i].est ? 0 : 5 })), showSymbol: true, symbol: 'circle', smooth: 0.15,
-      lineStyle: { width: 2, color: S.color }, itemStyle: { color: '#0A0A0A', borderColor: S.color, borderWidth: 1.5 },
+      lineStyle: { width: 2.6, color: S.color, shadowBlur: 14, shadowColor: rgba(S.color, 0.6) }, areaStyle: fillOf(E, S.color), itemStyle: { color: '#0A0A0A', borderColor: S.color, borderWidth: 1.5 },
       emphasis: { focus: 'none', scale: 1.6 },
       markLine: { symbol: 'none', silent: true, label: { color: '#8A8A8A', fontSize: 11, position: 'insideEndTop', formatter: x => x.name + ' ' + cr(x.value) },
         data: [...S.refs.map(r => ({ name: r.c, yAxis: r.v, lineStyle: { color: r.c === 'Budget' ? '#5E5E5E' : '#8A8A8A', type: 'dashed', width: 1 } })),
           ...(ottDay != null && ottDay >= 0 && ottDay < S.D.length ? [{ name: 'OTT', xAxis: ottDay, label: { formatter: 'OTT', position: 'end' }, lineStyle: { color: '#3A3A3A', type: 'dotted', width: 1 } }] : [])] },
       markPoint: { symbol: 'circle', symbolSize: 7, itemStyle: { color: '#0A0A0A', borderColor: '#F5F5F5', borderWidth: 1.5 }, label: { show: false },
         tooltip: { show: false }, data: marks.map(([i, l]) => ({ name: l, coord: [i, +S.V[i].toFixed(2)] })) },
-    }],
+    }, pulseAt(S.V.length - 1, +S.V[S.V.length - 1].toFixed(2), S.color)],
   }, { notMerge: true });
   wrap.setAttribute('aria-label', `${S.label}: ${cr(total)} over ${S.D.length} days`); wrap.setAttribute('role', 'img');
   let sr = wrap.nextElementSibling?.classList.contains('chmarks') ? wrap.nextElementSibling : null;
@@ -821,7 +826,7 @@ async function drawModeled(wrap, date, daily, fmt, name, color = '#8A8A8A', o = 
   const mono = '"Geist Mono", ui-monospace, monospace', r4 = v => +v.toFixed(4);
   const how = kind === 'total' ? 'Modeled from the reported total' : kind === 'rough' ? 'Rough estimate, no real numbers posted' : kind === 'shape' ? 'Typical shape of a run, not real money' : 'Fitted to numbers posted online';
   chartInst.setOption({
-    animationDuration: 900, animationEasing: 'cubicOut', grid: { left: 8, right: 16, top: 24, bottom: 8, containLabel: true }, textStyle: { fontFamily: mono },
+    animationDuration: 1800, animationEasing: 'quarticOut', grid: { left: 8, right: 16, top: 24, bottom: 8, containLabel: true }, textStyle: { fontFamily: mono },
     xAxis: { type: 'category', boundaryGap: false, data: V.map((_, i) => 'D' + (i + 1)), axisLine: { lineStyle: { color: '#1F1F1F' } }, axisTick: { show: false }, axisLabel: { color: '#5E5E5E', fontSize: 11, hideOverlap: true } },
     yAxis: { type: 'value', splitLine: { lineStyle: { color: '#1A1A1A' } }, axisLabel: { color: '#5E5E5E', fontSize: 11, formatter: v => fmt(v).replace(' Cr', '') } },
     tooltip: { trigger: 'axis', backgroundColor: '#0A0A0A', borderColor: '#1F1F1F', borderWidth: 1, textStyle: { color: '#F5F5F5', fontSize: 12, fontFamily: mono },
@@ -829,9 +834,10 @@ async function drawModeled(wrap, date, daily, fmt, name, color = '#8A8A8A', o = 
       formatter: p => { const i = p[0].dataIndex, posted = (o.anchors || []).filter(a => a.t - 1 === i);
         return `<b>Day ${i + 1}</b> · ${esc(days[i].toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }))}${i >= cut ? ' <span style="color:#8A8A8A">(ahead)</span>' : ''}<br><span style="color:#8A8A8A">Daily</span> ${fmt(daily[i])}<br><span style="color:#8A8A8A">Total</span> ${fmt(cum[i])}${posted.map(a => `<br><span style="color:#C6F432">Posted</span> ${fmt(a.v)}${a.single ? ' that day' : ' total'}`).join('')}<br><span style="color:#8A8A8A">${how}</span>`; } },
     series: [
-      { type: 'line', data: V.map((v, i) => i < cut ? r4(v) : null), showSymbol: false, smooth: 0.15, lineStyle: { width: 2, color, type: kind === 'rough' ? 'dotted' : 'solid' } },
+      { type: 'line', data: V.map((v, i) => i < cut ? r4(v) : null), showSymbol: false, smooth: 0.15, lineStyle: { width: 2.6, color, type: kind === 'rough' ? 'dotted' : 'solid', shadowBlur: 14, shadowColor: rgba(color, 0.6) }, areaStyle: fillOf(E, color) },
       { type: 'line', data: V.map((v, i) => i >= cut - 1 && cut < n ? r4(v) : null), showSymbol: false, smooth: 0.15, lineStyle: { width: 2, color, type: 'dashed', opacity: 0.6 } },
       ...(pts.length ? [{ type: 'scatter', data: pts, symbolSize: 9, itemStyle: { color: '#C6F432' }, z: 5 }] : []),
+      ...(cut > 0 ? [pulseAt(cut - 1, r4(V[cut - 1]), color)] : []),
     ],
   }, { notMerge: true });
   wrap.setAttribute('role', 'img');
