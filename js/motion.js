@@ -49,3 +49,73 @@ export function startTilt() {
   document.addEventListener('pointermove', onMove, { passive: true });
   document.addEventListener('pointerleave', () => { if (tilted) { tilted.style.transform = ''; tilted = null; } });
 }
+
+/* ---------- a living UI: screens slide in, things rise into view, taps ripple ---------- */
+
+/** New screen: slides in from the side of the tab you tapped (or rises up for other pages). */
+let lastTabAt = -1;
+export function screenIn(tabAt, quiet = false) {
+  const app = document.getElementById('app'); if (!app) return;
+  if (quiet) { app.dataset.dir = 'keep'; calmUntil = performance.now() + 500; return; }
+  app.dataset.dir = tabAt < 0 || lastTabAt < 0 || tabAt === lastTabAt ? 'up' : tabAt > lastTabAt ? 'r' : 'l';
+  if (tabAt >= 0) lastTabAt = tabAt;
+}
+
+// What rises into view while you scroll. Graphs, Quick Rate, chat and the box office lists have their own motion.
+const SEL = '.card, .linkcard, .pcard, .stat3 > *, .screen h2, .screen h3, .me-head, .journey-sum, .dres, .pick, .uprow > h3';
+const SKIP = '#askp, .room, .qcard, .tour, #gdrop, #bom, #bolist, .chartcard, #hb, .tcards, [data-norv]';
+let io = null, mo = null, queued = false, calmUntil = 0;
+
+/** Count a plain number (like 42 or 7.5) up from zero. */
+function countText(b) {
+  const raw = (b.textContent || '').trim(), m = raw.match(/^(\d{1,3}(?:,\d{3})*|\d+)(\.\d+)?$/);
+  if (!m || b.dataset.counted) return;
+  b.dataset.counted = 1;
+  const dec = m[2] ? m[2].length - 1 : 0, end = parseFloat(raw.replace(/,/g, '')), t0 = performance.now(), D = 900;
+  if (!end) return;
+  b.style.minWidth = b.offsetWidth + 'px';   // stop the row jumping while digits change
+  const step = now => {
+    const p = Math.min(1, (now - t0) / D), v = end * (1 - Math.pow(1 - p, 3));
+    b.textContent = dec ? v.toFixed(dec) : Math.round(v).toLocaleString();
+    if (p < 1) requestAnimationFrame(step); else { b.textContent = raw; b.style.minWidth = ''; }
+  };
+  requestAnimationFrame(step);
+}
+function settle(el) { el.classList.remove('rv', 'rvin'); el.style.removeProperty('--rd'); }
+function scan() {
+  queued = false;
+  const app = document.getElementById('app'); if (!app) return;
+  app.querySelectorAll(SEL).forEach(el => {
+    if (el.dataset.rv || el.closest(SKIP) || el.style.opacity === '0') return;
+    el.dataset.rv = 1; if (performance.now() < calmUntil) return; el.classList.add('rv'); io.observe(el);
+  });
+}
+export function startLife() {
+  if (reduced() || !('IntersectionObserver' in window)) return;
+  io = new IntersectionObserver(entries => {
+    let n = 0;
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const el = e.target; io.unobserve(el);
+      el.style.setProperty('--rd', `${Math.min(n++, 9) * 55}ms`);
+      el.classList.add('rvin');
+      const b = el.matches('.stat3 > *') ? el.querySelector('b') : null; if (b) setTimeout(() => countText(b), Math.min(n, 9) * 55);
+      el.addEventListener('transitionend', function f(ev) { if (ev.target === el && ev.propertyName === 'transform') { el.removeEventListener('transitionend', f); settle(el); } });
+      setTimeout(() => settle(el), 1600);   // never leave anything half-faded
+    });
+  }, { rootMargin: '0px 0px -6% 0px', threshold: 0.01 });
+  const app = document.getElementById('app');
+  mo = new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(scan); } });
+  if (app) { mo.observe(app, { childList: true, subtree: true }); scan(); }
+
+  // Tap ripple on buttons, chips, cards and the bottom bar.
+  document.addEventListener('pointerdown', e => {
+    const host = e.target.closest?.('.btn, .chip, .icon-btn, .linkcard, .pillbar a, .tnav a, .aacts button, .see');
+    if (!host || host.disabled) return;
+    const r = host.getBoundingClientRect(), s = Math.max(r.width, r.height) * 2.2;
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    const w = document.createElement('span'); w.className = 'rip'; w.setAttribute('aria-hidden', 'true');
+    w.innerHTML = `<i style="left:${e.clientX - r.left}px;top:${e.clientY - r.top}px;width:${s}px;height:${s}px"></i>`;
+    host.appendChild(w); setTimeout(() => w.remove(), 650);
+  }, { passive: true });
+}
