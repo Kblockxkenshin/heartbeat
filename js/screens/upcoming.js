@@ -32,7 +32,7 @@ async function load() {
   if (st.list) return st.list;
   if (st.loading) return st.loading;
   st.loading = (async () => {
-    try { const c = JSON.parse(sessionStorage.getItem('hb_upcoming4') || 'null'); if (c && Date.now() - c.at < 3 * 3600e3) { st.recent = c.recent || []; return (st.list = c.list); } } catch (e) { /* ignore */ }
+    try { const c = JSON.parse(sessionStorage.getItem('hb_upcoming5') || 'null'); if (c && Date.now() - c.at < 3 * 3600e3) { st.recent = c.recent || []; return (st.list = c.list); } } catch (e) { /* ignore */ }
     // New releases: Indian movies that came out in theaters in the last 7 days (India dates).
     const recentP = Promise.all([1, 2].map(p => fetch(`/api/tmdb?playing=1&page=${p}`).then(r => r.ok ? r.json() : { results: [] }).catch(() => ({ results: [] }))))
       .then(rs => { const seen = new Set(); return rs.flatMap(x => x.results || []).filter(m => m.date && daysTo(m.date) < 0 && daysTo(m.date) >= -7 && !seen.has(m.id) && seen.add(m.id))
@@ -50,7 +50,7 @@ async function load() {
     for (const m of [first, ...rest].flatMap(x => x.results || [])) if (m.date && !seen.has(m.id)) { seen.add(m.id); list.push(m); }
     list.sort((a, b) => a.date.localeCompare(b.date));
     st.recent = await recentP;
-    try { sessionStorage.setItem('hb_upcoming4', JSON.stringify({ at: Date.now(), list, recent: st.recent })); } catch (e) { /* ignore */ }
+    try { sessionStorage.setItem('hb_upcoming5', JSON.stringify({ at: Date.now(), list, recent: st.recent })); } catch (e) { /* ignore */ }
     return (st.list = list);
   })();
   try { return await st.loading; } finally { st.loading = null; }
@@ -131,7 +131,7 @@ function posterCardHTML(m) {
 
 // "Up next" spotlight: the next few releases with a known director or cast, a big poster and a live countdown.
 function spotPicks() {
-  return (st.list || []).filter(m => daysTo(m.date) > 0 && m.poster_path && (m.director.length || m.cast.length)).slice(0, 5);
+  return (st.list || []).filter(m => daysTo(m.date) > 0 && !m.rerelease && m.poster_path && (m.director.length || m.cast.length)).slice(0, 5);
 }
 function spotlightHTML() {
   const P = spotPicks(); if (!P.length) return '';

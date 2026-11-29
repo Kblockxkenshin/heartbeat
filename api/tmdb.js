@@ -44,12 +44,14 @@ async function withIndia(id, region = 'IN') {
   const d = await tmdb(`movie/${id}`, { language: 'en-US', append_to_response: 'credits,release_dates' });
   const IN = (d.release_dates?.results || []).find(r => r.iso_3166_1 === region);
   const dates = (IN?.release_dates || []).filter(r => r.type === 2 || r.type === 3).map(r => String(r.release_date || '').slice(0, 10)).filter(Boolean).sort();
-  return { d, dates };
+  // First full theatrical release anywhere (festival premieres don't count), to spot re-releases.
+  const firstT = (d.release_dates?.results || []).flatMap(c => (c.release_dates || []).filter(r => r.type === 3).map(r => String(r.release_date || '').slice(0, 10))).filter(Boolean).sort()[0] || null;
+  return { d, dates, firstT };
 }
 // first = the movie's first-ever release; a re-release is an Indian date more than a year after it.
 function relInfo(date, first) {
   const f = [first].filter(Boolean).sort()[0] || null;
-  const re = !!(f && date && Date.parse(date) - Date.parse(f) > 365 * 864e5);
+  const re = !!(f && date && Date.parse(date) - Date.parse(f) > 60 * 864e5);   // already played in theaters 2+ months before this date
   return { date, first_date: f, rerelease: re };
 }
 async function upcoming(query) {
@@ -72,7 +74,7 @@ async function upcoming(query) {
     if (!date) return null;
     return {
       id: m.id, name: m.title, original_name: m.original_title !== m.title ? m.original_title : null, lang: m.original_language,
-      ...relInfo(date, [m.release_date, x?.d.release_date, ...(x?.dates || [])].filter(Boolean).sort()[0]),
+      ...relInfo(date, x?.firstT || [m.release_date, x?.d.release_date, ...(x?.dates || [])].filter(Boolean).sort()[0]),
       poster_path: m.poster_path || null, overview: (m.overview || '').slice(0, 400),
       genres: (m.genre_ids || []).map(g => G[g]).filter(Boolean),
       director: (cr?.crew || []).filter(c => c.job === 'Director').map(c => c.name).slice(0, 2),
@@ -224,7 +226,7 @@ async function playing(query) {
     const date = (x?.dates || []).filter(t => t >= from && t <= today).pop() || (m.release_date >= from && m.release_date <= today ? m.release_date : null);
     if (!date) return null;
     return { id: m.id, name: m.title, lang: m.original_language, poster_path: m.poster_path || null,
-      ...relInfo(date, [m.release_date, x?.d.release_date, ...(x?.dates || [])].filter(Boolean).sort()[0]) };
+      ...relInfo(date, x?.firstT || [m.release_date, x?.d.release_date, ...(x?.dates || [])].filter(Boolean).sort()[0]) };
   }).filter(Boolean);
   return { page, total_pages: Math.min(d.total_pages || 1, 20), total: d.total_results || 0, results };
 }
