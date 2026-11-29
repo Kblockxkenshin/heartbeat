@@ -32,7 +32,7 @@ import { renderTaste, wantsTaste } from './screens/taste.js';
 import { maybeTour, startTour } from './tour.js';
 import { mountAssistant, placeAssistant } from './assistant.js';
 import { renderBoxOffice } from './screens/boxoffice.js';
-import { startTilt, startLife, screenIn } from './motion.js';
+import { startTilt, startLife, screenIn, pageSwap } from './motion.js';
 
 TITLES.forEach(apply); // use cached TMDB info right away
 
@@ -167,7 +167,7 @@ function renderBase(r, keepScroll) {
   baseHash = key; baseRendered = key;
   if (r.p === '') tryTour();
   mountAssistant(); placeAssistant(r.p);
-  screenIn(NAV.filter(n => n.tab).findIndex(n => n.k === tab), keepScroll);
+  screenIn(NAV.findIndex(n => n.k === tab), keepScroll);
   if (keepScroll) scrollTo(0, y); else scrollTo(0, 0);
   afterRender(app);
 }
@@ -195,7 +195,9 @@ export async function render(keepScroll = false) {
     const wasModal = !!$('#modal').firstElementChild;
     closeModal(true);
     closeSheet();
-    renderBase(r, (keepScroll && key === lastKey) || (wasModal && key === baseHash));
+    const keep = (keepScroll && key === lastKey) || (wasModal && key === baseHash);
+    if (keep || !lastKey || key === lastKey) renderBase(r, keep);
+    else pageSwap(() => renderBase(r, keep), NAV.findIndex(n => n.k === (PAGES[r.p] || PAGES[''])[0]));
   }
   lastKey = key;
   hydrate(TITLES, () => render(true));

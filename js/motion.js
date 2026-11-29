@@ -52,12 +52,27 @@ export function startTilt() {
 
 /* ---------- a living UI: screens slide in, things rise into view, taps ripple ---------- */
 
-/** New screen: slides in from the side of the tab you tapped (or rises up for other pages). */
-let lastTabAt = -1;
+/**
+ * Changing pages. Where the browser supports it (View Transitions), the old page slides
+ * out while the new one springs in from the side of the tab you tapped. The top bar,
+ * bottom bar and heart button stay still. Other browsers get a simple spring slide.
+ */
+let lastTabAt = -1, vt = false;
+const dirFor = tabAt => tabAt < 0 ? 'up' : lastTabAt < 0 || tabAt === lastTabAt ? 'fade' : tabAt > lastTabAt ? 'r' : 'l';
+export function pageSwap(update, tabAt) {
+  const html = document.documentElement;
+  if (!document.startViewTransition || reduced() || document.hidden) { update(); return; }
+  html.dataset.vt = dirFor(tabAt); vt = true;
+  let t;
+  try { t = document.startViewTransition(() => update()); } catch (e) { vt = false; delete html.dataset.vt; update(); return; }
+  t.finished.catch(() => {}).finally(() => { vt = false; delete html.dataset.vt; });
+}
 export function screenIn(tabAt, quiet = false) {
   const app = document.getElementById('app'); if (!app) return;
-  if (quiet) { app.dataset.dir = 'keep'; calmUntil = performance.now() + 500; return; }
-  app.dataset.dir = tabAt < 0 || lastTabAt < 0 || tabAt === lastTabAt ? 'up' : tabAt > lastTabAt ? 'r' : 'l';
+  if (quiet || vt) {
+    // Inside a page transition the whole page moves as one piece, so cards don't animate on their own.
+    app.dataset.dir = 'keep'; calmUntil = performance.now() + (vt ? 700 : 500);
+  } else app.dataset.dir = dirFor(tabAt) === 'fade' ? 'up' : dirFor(tabAt);
   if (tabAt >= 0) lastTabAt = tabAt;
 }
 
