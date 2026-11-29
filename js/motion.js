@@ -121,6 +121,7 @@ export function startLife() {
   const app = document.getElementById('app');
   mo = new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(scan); } });
   if (app) { mo.observe(app, { childList: true, subtree: true }); scan(); }
+  const modal = document.getElementById('modal'); if (modal) mo.observe(modal, { childList: true, subtree: true });
 
   // Tap ripple on buttons, chips, cards and the bottom bar.
   document.addEventListener('pointerdown', e => {
@@ -187,7 +188,7 @@ function ambient() {
   } else amb.classList.add('on');
 }
 export function aweScan() {
-  document.querySelectorAll('#app .screen h1.display, #app .screen > header h1, #app .screen .hhead h1').forEach(splitWords);
+  document.querySelectorAll('#app .screen h1.display, #app .screen > header h1, #app .screen .hhead h1, #dtitle').forEach(splitWords);
   ambient();
 }
 

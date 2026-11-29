@@ -2315,3 +2315,28 @@ html{background:#0A0A0A}body{background:transparent}
 }
 @media (prefers-reduced-motion:reduce){.uss,.uss *{animation:none!important;transition:none!important}}
 .uss{padding-bottom:52px}@media (max-width:640px){.uss{padding-bottom:44px}}
+/* ===== Movie page: cinematic header ===== */
+.detail .hero{height:340px;margin-bottom:-150px}
+.detail .hero::after{background:linear-gradient(180deg,rgba(10,10,10,.15) 0%,rgba(10,10,10,.3) 40%,rgba(10,10,10,.85) 78%,#0A0A0A 100%)}
+.in-modal .hero::after{background:linear-gradient(180deg,rgba(10,10,10,.15) 0%,rgba(10,10,10,.3) 40%,rgba(10,10,10,.85) 78%,var(--bg) 100%)}
+.detail .bd::after{background:rgba(10,10,10,.12)}
+.detail .hero .bd{transform-origin:50% 30%;will-change:transform}
+.detail:has(.hbg.fresh) .hero .bd{animation:kb 16s cubic-bezier(.2,.6,.3,1) both}
+@keyframes kb{from{scale:1.18}to{scale:1.03}}
+@supports (animation-timeline:scroll()){
+  .detail .hero .bd{animation:kb 16s cubic-bezier(.2,.6,.3,1) both,bdpar linear both;animation-timeline:auto,scroll(nearest);animation-range:normal,0 420px}
+  .detail:not(:has(.hbg.fresh)) .hero .bd{animation:bdpar linear both;animation-timeline:scroll(nearest);animation-range:0 420px}
+  @keyframes bdpar{to{translate:0 120px;opacity:.35}}
+}
+.detail:has(.hbg.fresh) .dhead .poster{animation:dpop 1s var(--spring) .1s both}
+@keyframes dpop{from{opacity:0;transform:translate3d(0,30px,0) scale(.9) rotate(-3deg)}to{opacity:1;transform:none}}
+.dhead .poster{box-shadow:0 24px 50px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.1)}
+.detail:not(:has(.hbg.fresh)) #dtitle .w>span{animation:none}
+.detail:has(.hbg.fresh) .dhead>div>*:not(h1){animation:ussb .8s var(--spring) both;animation-delay:.35s}
+.dhead h1{font-weight:700;letter-spacing:-.025em}
+/* the main "Rate it" button breathes so people find it */
+.rate-main{position:relative;overflow:visible!important}
+.rate-main::after{content:"";position:absolute;inset:-4px;border-radius:inherit;border:2px solid rgba(198,244,50,.55);opacity:0;pointer-events:none;animation:rring 2.6s ease-out 1.2s infinite}
+@keyframes rring{0%{opacity:.9;transform:scale(.96)}70%,100%{opacity:0;transform:scale(1.12)}}
+@media (min-width:768px){.detail .hero{height:420px;margin-bottom:-180px}}
+@media (prefers-reduced-motion:reduce){.detail .hero .bd,.dhead .poster,.dhead>div>*,.rate-main::after{animation:none!important}}
