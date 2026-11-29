@@ -496,7 +496,7 @@ function series(m, days, { ww, be, budget }) {
   const D = days.slice(0, lim), V = (st.mode === 'cum' ? cum : daily).slice(0, lim);
   const label = { net: 'India net', gross: 'India gross', ww: 'Worldwide gross' }[key] + (st.mode === 'cum' ? ' · total' : ' · per day');
   const refs = st.mode === 'cum' ? [budget != null && { v: budget, c: 'Budget' }, key === 'ww' && be && { v: be, c: 'Break-even (est.)' }].filter(Boolean) : [];
-  const color = lineTone(m, ww, be) === 'up' ? '#C6F432' : lineTone(m, ww, be) === 'down' ? '#E5484D' : '#8A8A8A';
+  const color = lineTone(m, ww, be) === 'up' ? '#C6F432' : lineTone(m, ww, be) === 'down' ? '#E5484D' : '#E4E4E4';
   return { key, daily, cum, lim, D, V, label, refs, color };
 }
 async function drawChart(wrap, m, days, info) {
@@ -764,7 +764,7 @@ async function renderTmdbMovie(app, tid) {
   reveal($$('#bom .kgrid .card, #bom .run', app));
   if (!G) return;
   const wrap = $('#chwrap', app);
-  const color = verdict && GOOD.has(verdict) ? '#C6F432' : BAD.has(verdict) ? '#E5484D' : '#8A8A8A';
+  const color = verdict && GOOD.has(verdict) ? '#C6F432' : BAD.has(verdict) ? '#E5484D' : '#E4E4E4';
   const draw = () => { drawModeled(wrap, date, G.daily, G.fmt, d.name, G.kind === 'total' ? color : G.kind === 'rough' || G.kind === 'shape' ? '#5E5E5E' : '#8A8A8A', { label: G.label, today, anchors: G.anchors, kind: G.kind }); $$('#bom [data-mode]').forEach(b => { const on = st.mode === b.dataset.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); };
   $$('[data-mode]', app).forEach(b => b.onclick = () => { st.mode = b.dataset.mode; draw(); });
   draw();
