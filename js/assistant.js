@@ -141,9 +141,9 @@ function pulse() {
   if (!svg || !P) return;
   const trails = [...b.querySelectorAll('.hbt')], dot = $('.hbdot', b), flash = $('.hbflash', b), rings = [...b.querySelectorAll('.hbr')];
   if (reduced()) { trails.forEach(t => { t.style.strokeDasharray = 'none'; }); dot.style.display = 'none'; return; }
-  let L = 0, spike = 0.5, ph = 0, last = performance.now(), beat = false, hover = false;
+  let L = 0, spike = 0.5, ph = 0, last = performance.now(), beat = false, hover = false, per = 1250;
   const W = [0.7, 0.34, 0.12];        // trail lengths (long + dim → short + bright)
-  const g = x => Math.exp(-(x * x) / 0.0009);
+  const g = x => Math.exp(-(x * x) / 0.0016);
   b.addEventListener('pointerenter', () => { hover = true; });
   b.addEventListener('pointerleave', () => { hover = false; });
   const setup = () => {
@@ -157,7 +157,8 @@ function pulse() {
     const dt = Math.min(now - last, 100); last = now;
     if (b.hidden || document.hidden || b.classList.contains('on')) return;
     if (!L && !setup()) return;
-    ph += dt / (hover ? 620 : 1250);
+    per += ((hover ? 640 : 1250) - per) * Math.min(1, dt / 350);   // ease between calm and racing
+    ph += dt / per;
     if (ph >= 1) { ph -= 1; beat = false; }
     const hf = ph * 1.6;               // head runs past the end so the trail can leave
     trails.forEach((t, i) => { t.style.strokeDashoffset = -(hf * L - W[i] * L); });
@@ -165,8 +166,10 @@ function pulse() {
     dot.setAttribute('cx', pt.x); dot.setAttribute('cy', pt.y); dot.style.opacity = hf <= 1 ? 1 : 0;
     if (!beat && hf >= spike) { beat = true; rings.forEach(r => { r.classList.remove('go'); void r.getBoundingClientRect(); r.classList.add('go'); }); }
     const d = (hf - spike) / 1.6;
-    svg.style.transform = `scale(${1 + 0.15 * g(d - 0.015) + 0.08 * g(d - 0.13)})`;
-    flash.style.opacity = 0.6 * g(d - 0.015) + 0.28 * g(d - 0.13);
+    const k = g(d - 0.02) + 0.55 * g(d - 0.15);
+    svg.style.transform = `scale(${(1 + 0.11 * k).toFixed(4)})`;
+    b.style.setProperty('--glow', (1 + 0.35 * k).toFixed(4));
+    flash.style.opacity = (0.5 * k).toFixed(3);
   };
   requestAnimationFrame(frame);
 }

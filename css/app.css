@@ -1932,7 +1932,7 @@ div.trow{cursor:default}
 .msgs{padding:12px 14px 8px}
 .dayline{margin:18px 0 10px}
 .dayline span{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.06);color:var(--dim);font-size:11.5px;letter-spacing:.04em;padding:5px 12px}
-.msg{margin-top:12px;animation:mpop .22s cubic-bezier(.2,1.2,.4,1) both}
+.msg{margin-top:12px;animation:mpop .35s cubic-bezier(.22,1,.36,1) both}
 .msg.same{margin-top:3px}
 @keyframes mpop{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.msg{animation:none}}
@@ -1970,8 +1970,10 @@ div.trow{cursor:default}
 /* ===== Ask Heartbeat (corner assistant) ===== */
 #askbtn{position:fixed;right:14px;bottom:calc(60px + 12px + env(safe-area-inset-bottom) + 24px);z-index:60;width:66px;height:66px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
 #askbtn>*{grid-area:1/1}
-#askbtn .hb{width:66px;height:66px;overflow:visible;transform-origin:50% 55%;will-change:transform;filter:drop-shadow(0 0 10px rgba(198,244,50,.45)) drop-shadow(0 8px 18px rgba(0,0,0,.7));transition:filter .2s}
-#askbtn:hover .hb{filter:drop-shadow(0 0 18px rgba(198,244,50,.75)) drop-shadow(0 8px 18px rgba(0,0,0,.7))}
+#askbtn .hb{width:66px;height:66px;overflow:visible;transform-origin:50% 55%;will-change:transform}
+#askbtn::before{content:"";grid-area:1/1;width:58px;height:52px;margin-top:4px;border-radius:50%;background:radial-gradient(closest-side,rgba(198,244,50,.42),rgba(198,244,50,0));transform:scale(var(--glow,1));will-change:transform,opacity;opacity:.9;pointer-events:none;transition:opacity .3s}
+#askbtn.on::before{opacity:0}
+
 @keyframes hbeat{0%{transform:scale(1)}12%{transform:scale(1.14)}22%{transform:scale(.97)}32%{transform:scale(1.09)}48%,100%{transform:scale(1)}}
 .hbf{fill:url(#hbg)}
 .hbs{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linejoin:round}
@@ -1980,26 +1982,27 @@ div.trow{cursor:default}
 .hbt{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:0 999}
 .hbt.t1{stroke:rgba(198,244,50,.22);stroke-width:2.2}
 .hbt.t2{stroke:rgba(214,255,90,.55);stroke-width:2.5}
-.hbt.t3{stroke:#F2FFC2;stroke-width:2.8;filter:drop-shadow(0 0 2px #C6F432)}
-.hbdot{fill:#fff;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px #C6F432)}
+.hbt.t3{stroke:#F2FFC2;stroke-width:2.8}
+.hbdot{fill:#fff;stroke:rgba(198,244,50,.55);stroke-width:2.4;paint-order:stroke}
 #askbtn .hbr{width:66px;height:66px;fill:none;stroke:var(--accent);stroke-width:1.8;opacity:0;pointer-events:none;transform-origin:50% 55%}
-#askbtn .hbr.go{animation:hbring .95s cubic-bezier(.1,.6,.3,1) both}
+#askbtn .hbr{will-change:transform,opacity}
+#askbtn .hbr.go{animation:hbring 1.1s cubic-bezier(.22,1,.36,1) both}
 #askbtn .hbr+.hbr.go{animation-delay:.16s;stroke-width:1.1}
 @keyframes hbring{0%{transform:scale(1);opacity:.85}100%{transform:scale(1.85);opacity:0}}
 #askbtn .askbpm{align-self:end;justify-self:center;transform:translateY(14px);font:700 9.5px/1 var(--font,inherit);letter-spacing:.18em;color:var(--accent);background:#0A0A0A;border:1px solid rgba(198,244,50,.45);padding:3px 6px 3px 8px;border-radius:999px;box-shadow:0 0 10px rgba(198,244,50,.25)}
 #askbtn .askx{display:none;color:#0A0A0A;font-size:26px;font-weight:600;line-height:1;transform:translateY(-2px);z-index:1}
 #askbtn:active .hb{transform:scale(.9)}
-#askbtn.pop .hb{animation:hbpop .45s cubic-bezier(.2,1.6,.4,1)}
-@keyframes hbpop{0%{transform:scale(.62) rotate(-14deg)}60%{transform:scale(1.12) rotate(4deg)}100%{transform:none}}
-#askbtn.on .askx{animation:hbpop .45s cubic-bezier(.2,1.6,.4,1)}
+#askbtn.pop .hb{animation:hbpop .5s cubic-bezier(.34,1.4,.64,1)}
+@keyframes hbpop{0%{transform:scale(.75) rotate(-8deg)}100%{transform:none}}
+#askbtn.on .askx{animation:hbpop .5s cubic-bezier(.34,1.4,.64,1)}
 #askbtn.on .hbf{fill:var(--accent)}
 #askbtn.on .hbt,#askbtn.on .hbdot,#askbtn.on .hbflash,#askbtn.on .hbgrid,#askbtn.on .hbr,#askbtn.on .askbpm{display:none}
 #askbtn.on .askx{display:block}
 #askbtn[hidden]{display:none}
 @media (min-width:768px){#askbtn{bottom:28px;right:28px}#askbtn .hb,#askbtn .hbr{width:72px;height:72px}}
-#askp{position:fixed;z-index:61;right:16px;left:16px;bottom:calc(60px + 12px + env(safe-area-inset-bottom) + 104px);max-height:min(68dvh,560px);display:flex;flex-direction:column;background:rgba(17,17,17,.96);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.09);border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.65),0 0 0 1px rgba(198,244,50,.08);overflow:hidden;transform-origin:bottom right;animation:askin .26s cubic-bezier(.2,1.2,.4,1) both}
+#askp{position:fixed;z-index:61;right:16px;left:16px;bottom:calc(60px + 12px + env(safe-area-inset-bottom) + 104px);max-height:min(68dvh,560px);display:flex;flex-direction:column;background:rgba(17,17,17,.96);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.09);border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.65),0 0 0 1px rgba(198,244,50,.08);overflow:hidden;transform-origin:bottom right;animation:askin .4s cubic-bezier(.22,1,.36,1) both}
 #askp[hidden]{display:none}
-@keyframes askin{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes askin{from{opacity:0;transform:translate3d(0,12px,0) scale(.97)}to{opacity:1;transform:none}}
 @media (min-width:768px){#askp{left:auto;right:24px;bottom:96px;width:390px;max-height:min(70vh,600px)}}
 #askp header{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 14px;border-bottom:1px solid rgba(255,255,255,.07)}
 #askp header>div{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -2042,45 +2045,47 @@ div.trow{cursor:default}
 .tv-fab{position:absolute;right:18px;bottom:12px;width:54px;height:54px;filter:drop-shadow(0 0 12px rgba(198,244,50,.5))}
 /* ===== A living UI ===== */
 /* screens: slide in from the side of the tab you tapped, or rise up */
-#app[data-dir] .screen{animation:scrup .55s cubic-bezier(.2,.9,.25,1) both}
+#app[data-dir] .screen{animation:scrup .5s cubic-bezier(.22,1,.36,1) both;will-change:transform,opacity}
 #app[data-dir=r] .screen{animation-name:scrr}
 #app[data-dir=l] .screen{animation-name:scrl}
 #app[data-dir=keep] .screen{animation:none}
-@keyframes scrup{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:none}}
-@keyframes scrr{from{opacity:0;transform:translateX(38px)}to{opacity:1;transform:none}}
-@keyframes scrl{from{opacity:0;transform:translateX(-38px)}to{opacity:1;transform:none}}
+@keyframes scrup{from{opacity:0;transform:translate3d(0,12px,0)}to{opacity:1;transform:none}}
+@keyframes scrr{from{opacity:0;transform:translate3d(18px,0,0)}to{opacity:1;transform:none}}
+@keyframes scrl{from{opacity:0;transform:translate3d(-18px,0,0)}to{opacity:1;transform:none}}
 /* things rise into view as you scroll */
-.rv{opacity:0;transform:translateY(20px) scale(.97)}
-.rv.rvin{opacity:1;transform:none;transition:opacity .55s ease var(--rd,0s),transform .75s cubic-bezier(.2,1.25,.35,1) var(--rd,0s)}
+.rv{opacity:0;transform:translate3d(0,12px,0);will-change:opacity,transform}
+.rv.rvin{opacity:1;transform:none;transition:opacity .6s cubic-bezier(.4,0,.2,1) var(--rd,0s),transform .8s cubic-bezier(.22,1,.36,1) var(--rd,0s)}
 /* tap ripple */
 .rip{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:0}
-.rip i{position:absolute;border-radius:50%;background:currentColor;opacity:.22;transform:translate(-50%,-50%) scale(0);animation:rip .6s cubic-bezier(.2,.8,.3,1) forwards}
+.rip i{position:absolute;border-radius:50%;background:currentColor;opacity:.18;transform:translate(-50%,-50%) scale(0);animation:rip .75s cubic-bezier(.22,1,.36,1) forwards}
 @keyframes rip{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
 /* press + hover */
-.btn,.chip,.icon-btn,.see{transition:opacity .2s,background .2s,color .2s,border-color .2s,box-shadow .25s,transform .18s cubic-bezier(.2,1.4,.4,1)}
-.btn:active,.chip:active,.icon-btn:active{transform:scale(.94)}
+.btn,.chip,.icon-btn,.see{transition:opacity .25s,background .25s,color .25s,border-color .25s,box-shadow .35s cubic-bezier(.22,1,.36,1),transform .3s cubic-bezier(.22,1,.36,1)}
+.btn:active,.chip:active,.icon-btn:active{transform:scale(.96);transition-duration:.12s}
 @media (hover:hover){
   .btn:not(.ghost):hover{box-shadow:0 0 0 4px rgba(198,244,50,.14),0 8px 24px rgba(198,244,50,.25);transform:translateY(-1px)}
   .chip:hover{border-color:rgba(198,244,50,.5);color:var(--text);transform:translateY(-1px)}
-  .icon-btn:hover{border-color:rgba(198,244,50,.5);transform:translateY(-1px) rotate(-4deg)}
-  .linkcard,.card.hvr{transition:border-color .25s,transform .35s cubic-bezier(.2,1.3,.4,1),box-shadow .35s}
-  .linkcard:hover,.card.hvr:hover{transform:translateY(-3px);border-color:rgba(198,244,50,.35);box-shadow:0 14px 36px rgba(0,0,0,.45),0 0 0 1px rgba(198,244,50,.08)}
+  .icon-btn:hover{border-color:rgba(198,244,50,.5);transform:translateY(-1px)}
+  .linkcard,.card.hvr{transition:border-color .35s,transform .5s cubic-bezier(.22,1,.36,1),box-shadow .5s cubic-bezier(.22,1,.36,1)}
+  .linkcard:hover,.card.hvr:hover{transform:translateY(-2px);border-color:rgba(198,244,50,.35);box-shadow:0 14px 36px rgba(0,0,0,.45),0 0 0 1px rgba(198,244,50,.08)}
   .pcard .poster{position:relative;overflow:hidden}
   .pcard .poster::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.22) 48%,transparent 62%);transform:translateX(-120%);pointer-events:none;z-index:2}
-  .pcard:hover .poster::after{transform:translateX(120%);transition:transform .8s ease}
+  .pcard:hover .poster::after{transform:translateX(120%);transition:transform 1.1s cubic-bezier(.4,0,.2,1)}
+  .pcard .poster{transition:transform .5s cubic-bezier(.22,1,.36,1),box-shadow .5s cubic-bezier(.22,1,.36,1)}
   .pcard:hover .poster{box-shadow:0 18px 40px rgba(0,0,0,.6),0 0 0 1px rgba(198,244,50,.25)}
-  .pcard .t{transition:color .2s}.pcard:hover .t{color:var(--accent)}
+  .pcard .t{transition:color .3s}.pcard:hover .t{color:var(--accent)}
 }
 /* bottom bar: the tab you open bounces */
-.pillbar a.on .ic{animation:navpop .55s cubic-bezier(.2,1.7,.4,1)}
-@keyframes navpop{0%{transform:scale(.7) translateY(4px)}55%{transform:scale(1.18) translateY(-3px)}100%{transform:none}}
+.pillbar a.on .ic{animation:navpop .5s cubic-bezier(.34,1.3,.64,1)}
+@keyframes navpop{0%{transform:scale(.85)}100%{transform:none}}
 /* logo: the heartbeat line draws itself, then rests */
-.lmark path{stroke-dasharray:44;animation:lmark 4.2s ease-in-out infinite;filter:drop-shadow(0 0 3px rgba(198,244,50,.55))}
-@keyframes lmark{0%{stroke-dashoffset:44}28%,82%{stroke-dashoffset:0}100%{stroke-dashoffset:-44}}
+.lmark{filter:drop-shadow(0 0 3px rgba(198,244,50,.5))}
+.lmark path{stroke-dasharray:44;animation:lmark 4.8s cubic-bezier(.45,0,.25,1) infinite}
+@keyframes lmark{0%{stroke-dashoffset:44}35%,80%{stroke-dashoffset:0}100%{stroke-dashoffset:-44}}
 /* a slow lime glow drifting behind everything */
-body::before{content:"";position:fixed;z-index:-1;width:70vmax;height:70vmax;left:-20vmax;top:-30vmax;border-radius:50%;background:radial-gradient(circle,rgba(198,244,50,.07),transparent 62%);pointer-events:none;animation:drift 26s ease-in-out infinite alternate}
-@keyframes drift{0%{transform:translate(0,0)}50%{transform:translate(45vw,30vh)}100%{transform:translate(10vw,70vh)}}
+body::before{content:"";position:fixed;z-index:-1;width:70vmax;height:70vmax;left:-20vmax;top:-30vmax;border-radius:50%;background:radial-gradient(circle,rgba(198,244,50,.07),transparent 62%);pointer-events:none;will-change:transform;animation:drift 40s cubic-bezier(.45,0,.55,1) infinite alternate}
+@keyframes drift{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(40vw,28vh,0)}100%{transform:translate3d(10vw,65vh,0)}}
 /* headings get a lime underline that draws in */
-.screen h2 em,.screen h1 em{background:linear-gradient(var(--accent),var(--accent)) no-repeat 0 100%/0 2px;animation:uline .9s .35s cubic-bezier(.2,.9,.3,1) forwards}
+.screen h2 em,.screen h1 em{background:linear-gradient(var(--accent),var(--accent)) no-repeat 0 100%/0 2px;animation:uline 1.1s .3s cubic-bezier(.22,1,.36,1) forwards}
 @keyframes uline{to{background-size:100% 2px}}
 @media (prefers-reduced-motion:reduce){#app[data-dir] .screen,.pillbar a.on .ic,.lmark path,body::before,.screen h2 em,.screen h1 em,.rip i{animation:none}.rv{opacity:1;transform:none}.screen h2 em,.screen h1 em{background-size:100% 2px}}

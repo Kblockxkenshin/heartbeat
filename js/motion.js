@@ -97,9 +97,9 @@ export function startLife() {
     entries.forEach(e => {
       if (!e.isIntersecting) return;
       const el = e.target; io.unobserve(el);
-      el.style.setProperty('--rd', `${Math.min(n++, 9) * 55}ms`);
+      el.style.setProperty('--rd', `${Math.min(n++, 9) * 45}ms`);
       el.classList.add('rvin');
-      const b = el.matches('.stat3 > *') ? el.querySelector('b') : null; if (b) setTimeout(() => countText(b), Math.min(n, 9) * 55);
+      const b = el.matches('.stat3 > *') ? el.querySelector('b') : null; if (b) setTimeout(() => countText(b), Math.min(n, 9) * 45);
       el.addEventListener('transitionend', function f(ev) { if (ev.target === el && ev.propertyName === 'transform') { el.removeEventListener('transitionend', f); settle(el); } });
       setTimeout(() => settle(el), 1600);   // never leave anything half-faded
     });
