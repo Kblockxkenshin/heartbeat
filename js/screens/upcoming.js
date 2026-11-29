@@ -32,21 +32,25 @@ async function load() {
   if (st.list) return st.list;
   if (st.loading) return st.loading;
   st.loading = (async () => {
-    try { const c = JSON.parse(sessionStorage.getItem('hb_upcoming3') || 'null'); if (c && Date.now() - c.at < 3 * 3600e3) { st.recent = c.recent || []; return (st.list = c.list); } } catch (e) { /* ignore */ }
+    try { const c = JSON.parse(sessionStorage.getItem('hb_upcoming4') || 'null'); if (c && Date.now() - c.at < 3 * 3600e3) { st.recent = c.recent || []; return (st.list = c.list); } } catch (e) { /* ignore */ }
     // New releases: Indian movies that came out in theaters in the last 7 days (India dates).
     const recentP = Promise.all([1, 2].map(p => fetch(`/api/tmdb?playing=1&page=${p}`).then(r => r.ok ? r.json() : { results: [] }).catch(() => ({ results: [] }))))
       .then(rs => { const seen = new Set(); return rs.flatMap(x => x.results || []).filter(m => m.date && daysTo(m.date) < 0 && daysTo(m.date) >= -7 && !seen.has(m.id) && seen.add(m.id))
         .map(m => ({ director: [], cast: [], genres: [], ...m })).sort((a, b) => b.date.localeCompare(a.date)); });
     const get = p => fetch(`/api/tmdb?upcoming=1&page=${p}`).then(r => r.ok ? r.json() : Promise.reject(new Error('Could not load upcoming movies.')));
     // Hollywood (US dates), up to 3 pages.
-    const hwP = Promise.all([1, 2, 3].map(p => fetch(`/api/tmdb?upcoming=1&lang=en&page=${p}`).then(r => r.ok ? r.json() : { results: [] }).catch(() => ({ results: [] }))));
+    // Two passes so nothing big is missed: the most popular films of the next six months (Avengers, Dune...)
+    // plus the very next ones by date. Same for Indian films.
+    const opt = u => fetch(u).then(r => r.ok ? r.json() : { results: [] }).catch(() => ({ results: [] }));
+    const hwP = Promise.all([...[1, 2, 3, 4, 5].map(p => opt(`/api/tmdb?upcoming=1&lang=en&sort=pop&page=${p}`)), opt('/api/tmdb?upcoming=1&lang=en&page=1'),
+      ...[1, 2, 3].map(p => opt(`/api/tmdb?upcoming=1&sort=pop&page=${p}`))]);
     const first = await get(1);
     const rest = [...await Promise.all(Array.from({ length: Math.max(0, (first.total_pages || 1) - 1) }, (_, i) => get(i + 2).catch(() => ({ results: [] })))), ...await hwP];
     const seen = new Set(), list = [];
     for (const m of [first, ...rest].flatMap(x => x.results || [])) if (m.date && !seen.has(m.id)) { seen.add(m.id); list.push(m); }
     list.sort((a, b) => a.date.localeCompare(b.date));
     st.recent = await recentP;
-    try { sessionStorage.setItem('hb_upcoming3', JSON.stringify({ at: Date.now(), list, recent: st.recent })); } catch (e) { /* ignore */ }
+    try { sessionStorage.setItem('hb_upcoming4', JSON.stringify({ at: Date.now(), list, recent: st.recent })); } catch (e) { /* ignore */ }
     return (st.list = list);
   })();
   try { return await st.loading; } finally { st.loading = null; }

@@ -60,7 +60,7 @@ async function upcoming(query) {
   const today = istToday(), until = addDays(today, 183);
   const [d, G] = await Promise.all([tmdb('discover/movie', {
     region, with_original_language: lang, 'release_date.gte': today, 'release_date.lte': until,
-    with_release_type: '2|3', sort_by: 'primary_release_date.asc', include_adult: 'false', include_video: 'false', language: 'en-US', page: String(page),
+    with_release_type: '2|3', sort_by: query.sort === 'pop' ? 'popularity.desc' : 'primary_release_date.asc', include_adult: 'false', include_video: 'false', language: 'en-US', page: String(page),
   }), genres()]);
   const list = (d.results || []).slice(0, 20);
   // India release date + director + 3 main actors for each film (cached by Vercel for 6 hours).
