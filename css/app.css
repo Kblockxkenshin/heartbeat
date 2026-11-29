@@ -1968,26 +1968,41 @@ div.trow{cursor:default}
 .typing{padding:4px 4px;font-size:12.5px}
 .ava i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal}
 /* ===== Ask Heartbeat (corner assistant) ===== */
-#askbtn{position:fixed;right:18px;bottom:calc(60px + 12px + env(safe-area-inset-bottom) + 14px);z-index:60;width:56px;height:56px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#2a3310,#0c0e05 70%);box-shadow:0 0 0 1px rgba(198,244,50,.45),0 10px 28px rgba(0,0,0,.6),0 0 24px rgba(198,244,50,.25);transition:transform .2s cubic-bezier(.2,1.3,.4,1)}
-#askbtn::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px solid rgba(198,244,50,.35);animation:askring 2.6s ease-out infinite}
-@keyframes askring{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.35);opacity:0}}
-#askbtn:hover{transform:scale(1.06)}#askbtn:active{transform:scale(.94)}
-#askbtn svg{width:30px;height:30px;fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(198,244,50,.6))}
-#askbtn svg path{stroke-dasharray:60;animation:askbeat 2.6s ease-in-out infinite}
-@keyframes askbeat{0%{stroke-dashoffset:60}45%,100%{stroke-dashoffset:0}}
-#askbtn .askx{display:none;color:var(--accent);font-size:30px;line-height:1}
-#askbtn.on svg{display:none}#askbtn.on .askx{display:block}#askbtn.on::before{animation:none;opacity:0}
+#askbtn{position:fixed;right:14px;bottom:calc(60px + 12px + env(safe-area-inset-bottom) + 24px);z-index:60;width:66px;height:66px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+#askbtn>*{grid-area:1/1}
+#askbtn .hb{width:66px;height:66px;overflow:visible;animation:hbeat 1.2s cubic-bezier(.3,0,.3,1) infinite;filter:drop-shadow(0 0 10px rgba(198,244,50,.45)) drop-shadow(0 8px 18px rgba(0,0,0,.7));transition:filter .2s}
+#askbtn:hover .hb{filter:drop-shadow(0 0 18px rgba(198,244,50,.75)) drop-shadow(0 8px 18px rgba(0,0,0,.7))}
+@keyframes hbeat{0%{transform:scale(1)}12%{transform:scale(1.14)}22%{transform:scale(.97)}32%{transform:scale(1.09)}48%,100%{transform:scale(1)}}
+.hbf{fill:url(#hbg)}
+.hbs{fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linejoin:round}
+.hbgrid{stroke:rgba(198,244,50,.09);stroke-width:.6;fill:none}
+.hbline{animation:hbscan 1.2s linear infinite}
+.hbline path{fill:none;stroke:#E6FF8A;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 2.5px #C6F432)}
+@keyframes hbscan{from{transform:translateX(0)}to{transform:translateX(-64px)}}
+#askbtn .hbr{width:66px;height:66px;fill:none;stroke:var(--accent);stroke-width:1.6;opacity:0;animation:hbring 1.2s ease-out infinite;pointer-events:none}
+#askbtn .hbr+.hbr{animation-delay:.24s;stroke-width:1}
+@keyframes hbring{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.7);opacity:0}}
+#askbtn .askbpm{align-self:end;justify-self:center;transform:translateY(14px);font:700 9.5px/1 var(--font,inherit);letter-spacing:.18em;color:var(--accent);background:#0A0A0A;border:1px solid rgba(198,244,50,.45);padding:3px 6px 3px 8px;border-radius:999px;box-shadow:0 0 10px rgba(198,244,50,.25)}
+#askbtn .askx{display:none;color:#0A0A0A;font-size:26px;font-weight:600;line-height:1;transform:translateY(-2px);z-index:1}
+#askbtn:active .hb{transform:scale(.9)}
+#askbtn.on .hb{animation:none}
+#askbtn.on .hbf{fill:var(--accent)}
+#askbtn.on .hbline,#askbtn.on .hbgrid,#askbtn.on .hbr,#askbtn.on .askbpm{display:none}
+#askbtn.on .askx{display:block}
 #askbtn[hidden]{display:none}
-@media (min-width:768px){#askbtn{bottom:24px;right:24px;width:60px;height:60px}}
-#askp{position:fixed;z-index:61;right:16px;left:16px;bottom:calc(60px + 12px + env(safe-area-inset-bottom) + 80px);max-height:min(68dvh,560px);display:flex;flex-direction:column;background:rgba(17,17,17,.96);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.09);border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.65),0 0 0 1px rgba(198,244,50,.08);overflow:hidden;transform-origin:bottom right;animation:askin .26s cubic-bezier(.2,1.2,.4,1) both}
+@media (min-width:768px){#askbtn{bottom:28px;right:28px}#askbtn .hb,#askbtn .hbr{width:72px;height:72px}}
+#askp{position:fixed;z-index:61;right:16px;left:16px;bottom:calc(60px + 12px + env(safe-area-inset-bottom) + 104px);max-height:min(68dvh,560px);display:flex;flex-direction:column;background:rgba(17,17,17,.96);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.09);border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.65),0 0 0 1px rgba(198,244,50,.08);overflow:hidden;transform-origin:bottom right;animation:askin .26s cubic-bezier(.2,1.2,.4,1) both}
 #askp[hidden]{display:none}
 @keyframes askin{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
 @media (min-width:768px){#askp{left:auto;right:24px;bottom:96px;width:390px;max-height:min(70vh,600px)}}
 #askp header{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 14px;border-bottom:1px solid rgba(255,255,255,.07)}
 #askp header>div{flex:1;min-width:0;display:flex;flex-direction:column}
 #askp header b{font-size:15px}#askp header small{font-size:12px;color:var(--muted)}
-.aico{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#161a08;box-shadow:inset 0 0 0 1px rgba(198,244,50,.4)}
-.aico svg{width:20px;height:20px;fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.aico{width:36px;height:36px;display:grid;place-items:center}
+.aico svg,.tv-fab svg{width:100%;height:100%;overflow:visible;animation:hbeat 1.2s cubic-bezier(.3,0,.3,1) infinite}
+.aico .mh,.tv-fab .mh{fill:#141a04;stroke:var(--accent);stroke-width:3;stroke-linejoin:round}
+.aico .ml,.tv-fab .ml{fill:none;stroke:#E6FF8A;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:80;animation:mldraw 1.2s linear infinite}
+@keyframes mldraw{from{stroke-dashoffset:80}to{stroke-dashoffset:-80}}
 .aclr,.aclose{background:none;border:0;color:var(--muted);font:inherit;cursor:pointer;padding:6px 8px;border-radius:8px}
 .aclose{font-size:24px;line-height:1}.aclr{font-size:13px}
 .aclr:hover,.aclose:hover{color:var(--text);background:rgba(255,255,255,.06)}
@@ -2012,11 +2027,10 @@ div.trow{cursor:default}
 #askf input{flex:1;min-width:0;background:#161616;border:1px solid rgba(255,255,255,.08);border-radius:999px;padding:11px 16px;color:var(--text);font:inherit;font-size:15px}
 #askf input:focus{outline:none;border-color:rgba(198,244,50,.5);box-shadow:0 0 0 3px rgba(198,244,50,.12)}
 #askf button{width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:#0A0A0A;display:grid;place-items:center;font-size:18px;cursor:pointer;flex:none}
-@media (prefers-reduced-motion:reduce){#askbtn::before,#askbtn svg path,#askp{animation:none}}
+@media (prefers-reduced-motion:reduce){#askbtn .hb,.hbline,#askbtn .hbr,.aico svg,.aico .ml,.tv-fab svg,.tv-fab .ml,#askp{animation:none}.aico .ml,.tv-fab .ml{stroke-dasharray:none}}
 /* tutorial slide art for the assistant */
 .tv-ask{display:block}
 .tv-q{position:absolute;top:22px;right:24px;background:var(--accent);color:#0A0A0A;font-size:13px;padding:7px 11px;border-radius:14px 14px 4px 14px;opacity:0;animation:tchip .35s .3s ease forwards}
 .tv-a{position:absolute;top:66px;left:24px;display:flex;gap:6px;opacity:0;animation:tchip .35s 1s ease forwards}
 .tv-a span{width:38px;height:56px;border-radius:6px;background:linear-gradient(160deg,#2a2f1c,#12140c);border:1px solid rgba(255,255,255,.1)}
-.tv-fab{position:absolute;right:20px;bottom:16px;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#0c0e05;box-shadow:0 0 0 1px rgba(198,244,50,.5),0 0 22px rgba(198,244,50,.35);animation:tbeat 1.6s ease-in-out infinite}
-.tv-fab svg{width:24px;height:24px;fill:none;stroke:var(--accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.tv-fab{position:absolute;right:18px;bottom:12px;width:54px;height:54px;filter:drop-shadow(0 0 12px rgba(198,244,50,.5))}
