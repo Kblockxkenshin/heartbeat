@@ -5,6 +5,7 @@ import { cloud, plain } from '../cloud.js';
 import { U, toggleSave } from '../store.js';
 import { $, $$, esc, ic, toast, poster, hydratePosters, wide, buzz } from '../ui.js';
 import { reveal } from '../motion.js';
+import { CONFIG } from '../config.js';
 
 export const LANGS = { hi: 'Hindi', te: 'Telugu', ta: 'Tamil', ml: 'Malayalam', kn: 'Kannada', bn: 'Bengali', mr: 'Marathi', pa: 'Punjabi', gu: 'Gujarati', or: 'Odia', as: 'Assamese' };
 /** Upcoming also shows Hollywood (English, US release dates). Hindi first, then Hollywood, then the rest. */
@@ -106,16 +107,92 @@ function calendarHTML(L) {
     <div class="cal-g">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<div class="cal-w">${d}</div>`).join('')}${cells.join('')}</div></div>`;
 }
 
+// Tall poster card for the rows: big poster, a countdown chip, quick buttons on the poster.
+const shortCd = s => { const n = daysTo(s); return n < 0 ? 'Out now' : n === 0 ? 'Out today' : n === 1 ? 'Tomorrow' : `In ${n} days`; };
+function posterCardHTML(m) {
+  const id = idOfM(m), saved = !!U.watchlist[id], on = st.mine.has(keyOfM(m)), n = daysTo(m.date);
+  const p = poster({ id, name: m.name, year: (m.first_date || m.date).slice(0, 4), type: 'movie', posterPath: m.poster_path, colors: ['#171717', '#171717'] }, { mine: false });
+  return `<article class="upv">
+    <div class="upv-pw"><a class="upv-p" href="#/t/${id}" aria-label="${esc(m.name)}">${p}</a>
+      <span class="upv-cd ${n <= 0 ? 'out' : n <= 7 ? 'soon' : ''}">${shortCd(m.date)}</span>
+      <span class="upv-acts">
+        ${n > 0 ? `<button class="upv-b ${on ? 'on' : ''}" data-notify="${m.id}" aria-pressed="${on}" aria-label="${on ? 'Reminder on for' : 'Remind me about'} ${esc(m.name)}">${ic('bell')}</button>` : ''}
+        <button class="upv-b ${saved ? 'on' : ''}" data-wl="${m.id}" aria-pressed="${saved}" aria-label="${saved ? 'Remove' : 'Add'} ${esc(m.name)} ${saved ? 'from' : 'to'} watchlist">${ic(saved ? 'bookmark-check' : 'bookmark')}</button>
+      </span></div>
+    <h3><a href="#/t/${id}">${esc(m.name)}</a></h3>
+    <div class="meta">${esc(ULANGS[m.lang] || m.lang.toUpperCase())} · ${esc(fmtDay(m.date))}</div>
+    ${m.rerelease ? `<div class="meta rerel">Re-release · first came out in ${esc(m.first_date.slice(0, 4))}</div>` : ''}
+  </article>`;
+}
+
+// "Up next" spotlight: the next few releases with a known director or cast, a big poster and a live countdown.
+function spotPicks() {
+  return (st.list || []).filter(m => daysTo(m.date) > 0 && m.poster_path && (m.director.length || m.cast.length)).slice(0, 5);
+}
+function spotlightHTML() {
+  const P = spotPicks(); if (!P.length) return '';
+  const img = m => `${CONFIG.imageBase}w500${m.poster_path}`;
+  return `<section class="upspot" aria-label="Up next" aria-roledescription="carousel">
+    ${P.map((m, i) => { const id = idOfM(m), on = st.mine.has(keyOfM(m)), saved = !!U.watchlist[id];
+      return `<div class="uss ${i ? '' : 'on'}" data-i="${i}" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${P.length}: ${esc(m.name)}" ${i ? 'aria-hidden="true"' : ''}>
+      <div class="uss-bg" aria-hidden="true"><img src="${img(m)}" alt="" loading="${i ? 'lazy' : 'eager'}" decoding="async"></div>
+      <a class="uss-p" href="#/t/${id}" tabindex="${i ? -1 : 0}"><img src="${img(m)}" alt="${esc(m.name)} poster" decoding="async"></a>
+      <div class="uss-b">
+        <div class="uss-k"><span class="uss-tag">Up next</span>${esc(ULANGS[m.lang] || m.lang.toUpperCase())} · ${esc(fmtDay(m.date))}</div>
+        <h2>${esc(m.name)}</h2>
+        ${m.director.length || m.cast.length ? `<div class="meta">${m.director.length ? `Director · ${esc(m.director.join(', '))}` : ''}${m.director.length && m.cast.length ? '<br>' : ''}${m.cast.length ? `Cast · ${esc(m.cast.join(', '))}` : ''}</div>` : ''}
+        ${m.overview ? `<p class="uss-o">${esc(m.overview)}</p>` : ''}
+        <div class="uss-cd" data-date="${m.date}" aria-label="${esc(countdown(m.date))}">${['days', 'hrs', 'min', 'sec'].map(u => `<span><b class="num" data-u="${u}">00</b><small>${u}</small></span>`).join('')}</div>
+        <div class="uss-a">
+          <button class="btn sm ${on ? '' : 'ghost'}" data-notify="${m.id}" aria-pressed="${on}" tabindex="${i ? -1 : 0}">${ic('bell')} ${on ? 'Reminder on' : 'Notify me'}</button>
+          <button class="btn sm ghost" data-wl="${m.id}" aria-pressed="${saved}" tabindex="${i ? -1 : 0}">${ic(saved ? 'bookmark-check' : 'bookmark')} ${saved ? 'Saved' : 'Watchlist'}</button>
+        </div>
+      </div></div>`; }).join('')}
+    ${P.length > 1 ? `<div class="uss-dots" role="tablist" aria-label="Choose a movie">${P.map((m, i) => `<button role="tab" aria-selected="${!i}" aria-label="${esc(m.name)}" data-go="${i}" class="${i ? '' : 'on'}"><i></i></button>`).join('')}</div>` : ''}
+  </section>`;
+}
+let spotTimer = 0, tickTimer = 0, spotAt = 0;
+function startSpot(app) {
+  clearInterval(spotTimer); clearInterval(tickTimer);
+  const box = $('.upspot', app); if (!box) return;
+  const slides = $$('.uss', box), dots = $$('.uss-dots button', box);
+  spotAt = Math.min(spotAt, slides.length - 1);
+  const show = i => {
+    spotAt = (i + slides.length) % slides.length;
+    slides.forEach((s, k) => { const on = k === spotAt; s.classList.toggle('on', on); s.setAttribute('aria-hidden', String(!on)); s.querySelectorAll('a, button').forEach(x => x.tabIndex = on ? 0 : -1); });
+    dots.forEach((d, k) => { d.classList.toggle('on', k === spotAt); d.setAttribute('aria-selected', String(k === spotAt)); });
+    box.style.setProperty('--spotkey', spotAt); restartBar();
+  };
+  const restartBar = () => { box.classList.remove('run'); void box.offsetWidth; if (!paused) box.classList.add('run'); };
+  let paused = false;
+  const tick = () => {
+    if (!document.body.contains(box)) { clearInterval(spotTimer); clearInterval(tickTimer); return; }
+    box.querySelectorAll('.uss.on .uss-cd').forEach(cd => {
+      const ms = Math.max(0, dateOf(cd.dataset.date) - Date.now()), v = { days: Math.floor(ms / 864e5), hrs: Math.floor(ms / 36e5) % 24, min: Math.floor(ms / 6e4) % 60, sec: Math.floor(ms / 1e3) % 60 };
+      cd.querySelectorAll('[data-u]').forEach(b => { const t = String(v[b.dataset.u]).padStart(2, '0'); if (b.textContent !== t) { b.textContent = t; b.classList.remove('flip'); void b.offsetWidth; b.classList.add('flip'); } });
+    });
+  };
+  dots.forEach(d => d.onclick = () => show(+d.dataset.go));
+  box.onmouseenter = () => { paused = true; box.classList.remove('run'); };
+  box.onmouseleave = () => { paused = false; restartBar(); };
+  // swipe between movies on phones
+  let x0 = null;
+  box.addEventListener('pointerdown', e => { x0 = e.clientX; }, { passive: true });
+  box.addEventListener('pointerup', e => { if (x0 != null && Math.abs(e.clientX - x0) > 50) show(spotAt + (e.clientX < x0 ? 1 : -1)); x0 = null; }, { passive: true });
+  if (slides.length > 1) spotTimer = setInterval(() => { if (!paused && !document.hidden) show(spotAt + 1); }, 7000);
+  tickTimer = setInterval(tick, 1000); tick(); show(spotAt);
+}
+
 /** Sections: New releases (out in the last week or today), then one row per language. */
 function sectionsHTML() {
   const L = st.list || [];
   const fresh = [...L.filter(m => daysTo(m.date) === 0), ...st.recent];
   const row = (id, title, sub, ms, lang) => `<section class="upsec" id="${id}">
-      <div class="sec"><h2>${esc(title)} <span class="meta">${ms.length}</span></h2>${lang ? `<button class="btn sm ghost" data-all="${lang}">See all</button>` : `<span class="meta">${esc(sub)}</span>`}</div>
-      <div class="uprow">${ms.map(cardHTML).join('')}</div></section>`;
+      <div class="sec"><h2>${esc(title)} <span class="upn">${ms.length}</span></h2>${lang ? `<button class="btn sm ghost" data-all="${lang}">See all</button>` : `<span class="meta">${esc(sub)}</span>`}</div>
+      <div class="uprow2">${ms.map(posterCardHTML).join('')}</div></section>`;
   const later = L.filter(m => daysTo(m.date) > 0);
   const langs = Object.keys(ULANGS).filter(k => later.some(m => m.lang === k));
-  return (fresh.length ? row('up-new', 'New releases', 'Out now in theaters', fresh) : '')
+  return spotlightHTML() + (fresh.length ? row('up-new', 'New releases', 'Out now in theaters', fresh) : '')
     + langs.map(k => row(`up-${k}`, ULANGS[k], '', later.filter(m => m.lang === k), k)).join('');
 }
 
@@ -129,7 +206,7 @@ function draw(app) {
     : !L.length ? `<div class="card"><div class="mascot"><div>No movies match these filters yet.</div></div></div>`
     : showCal ? calendarHTML(L) : `<div class="upgrid">${L.map(cardHTML).join('')}</div>`;
   hydratePosters(body);
-  if (showSec) $$('.uprow', body).forEach(r => reveal($$('.upc', r).slice(0, 4)));
+  if (showSec) startSpot(app);
   else if (!showCal) reveal($$('.upc', body).slice(0, 12));
   $('#upcount', app).textContent = `${L.length} film${L.length === 1 ? '' : 's'}`;
 }

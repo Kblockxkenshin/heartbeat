@@ -13,14 +13,11 @@ export const echarts = () => (chartsP ||= load(ECHARTS_URL).catch(() => { charts
 /** Fade and lift items in, one after another (like a page settling). */
 export async function reveal(items) {
   const els = [...items].filter(Boolean);
-  if (!els.length || reduced()) return;
-  els.forEach(e => { e.style.opacity = '0'; });
-  const A = await anime();
-  if (!A) { els.forEach(e => { e.style.opacity = ''; }); return; }
-  const done = () => els.forEach(e => { e.style.opacity = ''; e.style.transform = ''; });
-  A.animate(els, { opacity: [0, 1], translateY: [10, 0], duration: 620, delay: A.stagger(45, { start: 40 }), ease: 'outQuad', onComplete: done });
-  // Safety: background tabs pause animations, so never leave content hidden.
-  setTimeout(done, 700 + els.length * 45 + 400);
+  if (!els.length || reduced() || !els[0].animate) return;
+  // Native animations: they never write inline styles, so nothing can be left stuck invisible.
+  const anims = els.map((e, i) => e.animate([{ opacity: 0, transform: 'translate3d(0,12px,0)' }, { opacity: 1, transform: 'none' }],
+    { duration: 650, delay: 40 + i * 50, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }));
+  setTimeout(() => anims.forEach(a => { try { a.finish(); } catch (e) { /* already gone */ } }), 2000 + els.length * 50);
 }
 
 /** Count a number up from zero. fmt turns the number into text. */
