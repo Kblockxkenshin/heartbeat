@@ -86,7 +86,7 @@ export function renderHome(app) {
 }
 
 // Home box office card: this year's top 5 worldwide grossers (TMDB), as bars that race in.
-let boTop = null;
+let boTop = null, boShown = false;
 const money = v => v >= 1e9 ? `$${(v / 1e9).toFixed(2)}B` : `$${Math.round(v / 1e6)}M`;
 async function fillBoxHero(app) {
   const el = app.querySelector('.bh-bars'); if (!el) return;
@@ -99,6 +99,8 @@ async function fillBoxHero(app) {
     const max = boTop[0].revenue_usd;
     el.innerHTML = boTop.map((x, i) => `<span class="bh-row" style="--w:${(x.revenue_usd / max * 100).toFixed(1)}%;--i:${i}"><b class="bh-n">${esc(x.name)}</b><span class="bh-bar"><i></i></span><span class="bh-v" data-v="${x.revenue_usd}">${money(x.revenue_usd)}</span></span>`).join('');
     el.closest('.bohero')?.classList.add('has-race');
+    if (boShown) { el.closest('.bohero')?.classList.add('bh-done'); return; }   // the race plays once; redraws show it finished
+    boShown = true;
     // count the money up as the bars grow
     el.querySelectorAll('.bh-v').forEach((v, i) => {
       const end = +v.dataset.v, t0 = performance.now() + 250 + i * 90;

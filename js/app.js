@@ -143,6 +143,7 @@ const route = () => { const p = location.hash.replace(/^#\/?/, '').split('/').ma
 let baseHash = null, baseRendered = null, modalFromBase = false, lastKey = '';
 const PAGES = { '': ['home', renderHome], rate: ['rate', renderQuickRate], me: ['me', renderMe], search: ['search', a => renderSearch($('#app'), a)], match: ['friends', renderMatch], friends: ['friends', null], u: ['friends', null], invite: ['friends', null], chat: ['chat', null], list: ['home', null], feed: ['none', null], about: ['me', renderAbout], signin: ['none', null], welcome: ['none', renderWelcome], myreviews: ['me', renderMyReviews], plus: ['me', null], wrapped: ['none', renderWrapped], movienight: ['friends', renderMovieNight], play: ['play', null], security: ['me', renderSecurity], admin: ['me', null], studios: ['me', renderStudios], studio: ['me', null], screeners: ['me', renderScreeners], legal: ['me', renderLegalHub], terms: ['me', a => renderLegalDoc($('#app'), 'terms')], privacy: ['me', a => renderLegalDoc($('#app'), 'privacy')], guidelines: ['me', a => renderLegalDoc($('#app'), 'guidelines')], contact: ['me', renderContact], upcoming: ['upcoming', renderUpcoming], taste: ['none', renderTaste], boxoffice: ['boxoffice', null] };
 
+let booted = false;
 function renderBase(r, keepScroll) {
   const app = $('#app'), y = scrollY, key = location.hash || '#/';
   const [tab] = PAGES[r.p] || PAGES[''];
@@ -173,6 +174,7 @@ function renderBase(r, keepScroll) {
 }
 
 export async function render(keepScroll = false) {
+  if (!booted) return;   // the first screen waits until we know who's signed in (see boot below)
   const r = route(), key = location.hash || '#/';
   // 2-step sign-in is on and the code isn't entered yet: only the code screen.
   if (cloud.user && cloud.needsCode && !(r.p === 'signin' && r.a === '2fa')) { location.hash = '#/signin/2fa'; return; }
@@ -400,7 +402,13 @@ topbar();
 startTilt(); startLife(); startAwe();
 setTimeout(() => checkReminders(), 2500);
 netBanner();
-render();
+// Draw the first screen once, after we know who's signed in (usually a few hundred ms),
+// instead of drawing it 2-3 times as the account loads, which restarted every animation.
+function boot() { if (booted) return; booted = true; render(); }
+const bootReady = c => c.error || (c.ready && c.sb && (!c.user || c.meLoaded));
+onCloud(c => { if (bootReady(c)) boot(); });
+if (bootReady(cloud)) boot();
+setTimeout(boot, 1500);
 startCloud();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude/.test(location.host)) {

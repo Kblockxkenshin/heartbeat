@@ -2370,3 +2370,4 @@ html.lite .hburst svg{filter:none}
 #askbtn.cssbeat .hbdot,#askbtn.cssbeat .hbt.t1,#askbtn.cssbeat .hbt.t3{display:none}
 #askbtn.cssbeat .hbt.t2{stroke:#E6FF8A;stroke-width:2.6}
 #askbtn.cssbeat.on .hb,#askbtn.cssbeat.on::before,#askbtn.cssbeat.on .hbr{animation:none}
+.bh-done .bh-row,.bh-done .bh-bar i{animation:none}

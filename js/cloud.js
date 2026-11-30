@@ -102,6 +102,7 @@ async function loadMe(first) {
   ]);
   cloud.sec = sec.data || null;
   cloud.profile = p.data ? { ...p.data, ...(mine.data || {}) } : null;
+  cloud.meLoaded = true;
   cloud.requests = +(mine.data?.requests || 0);
   cloud.unreadChats = +(mine.data?.unread_chats || 0);
   cloud.chatRequests = +(mine.data?.chat_requests || 0);
