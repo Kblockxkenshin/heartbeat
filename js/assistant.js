@@ -141,6 +141,8 @@ function pulse() {
   if (!svg || !P) return;
   const trails = [...b.querySelectorAll('.hbt')], dot = $('.hbdot', b), flash = $('.hbflash', b), rings = [...b.querySelectorAll('.hbr')];
   if (reduced()) { trails.forEach(t => { t.style.strokeDasharray = 'none'; }); dot.style.display = 'none'; return; }
+  // Phones: the same beat done purely in CSS (runs on the graphics chip, no per-frame script).
+  if (document.documentElement.classList.contains('lite')) { b.classList.add('cssbeat'); trails.forEach(t => { t.style.strokeDasharray = 'none'; }); return; }
   let L = 0, spike = 0.5, ph = 0, last = performance.now(), beat = false, hover = false, per = 1250;
   const W = [0.7, 0.34, 0.12];        // trail lengths (long + dim → short + bright)
   const g = x => Math.exp(-(x * x) / 0.0016);

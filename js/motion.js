@@ -3,6 +3,10 @@
 // Everything still works without them (offline, blocked, or "reduce motion" turned on).
 import { reduced } from './ui.js';
 
+// Phones and tablets get a lighter version: no nonstop effects, no big live blurs, no full-page snapshots.
+export const LITE = matchMedia('(pointer: coarse)').matches || innerWidth < 768;
+if (LITE) document.documentElement.classList.add('lite');
+
 export const ANIME_URL = 'https://cdn.jsdelivr.net/npm/animejs@4.5.0/dist/bundles/anime.esm.min.js';
 export const ECHARTS_URL = 'https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.esm.min.mjs';
 let animeP = null, chartsP = null;
@@ -58,7 +62,7 @@ let lastTabAt = -1, vt = false;
 const dirFor = tabAt => tabAt < 0 ? 'up' : lastTabAt < 0 || tabAt === lastTabAt ? 'fade' : tabAt > lastTabAt ? 'r' : 'l';
 export function pageSwap(update, tabAt) {
   const html = document.documentElement;
-  if (!document.startViewTransition || reduced() || document.hidden) { update(); return; }
+  if (LITE || !document.startViewTransition || reduced() || document.hidden) { update(); return; }
   html.dataset.vt = dirFor(tabAt); vt = true;
   let t;
   try { t = document.startViewTransition(() => update()); } catch (e) { vt = false; delete html.dataset.vt; update(); return; }
@@ -184,7 +188,14 @@ function ambient() {
   if (amb.dataset.src !== src) {
     amb.dataset.src = src;
     const img = new Image(); img.decoding = 'async'; img.alt = ''; img.src = src;
-    img.onload = () => { amb.innerHTML = ''; amb.appendChild(img); requestAnimationFrame(() => amb.classList.add('on')); };
+    img.onload = () => {
+      amb.innerHTML = '';
+      if (LITE) {
+        const c = document.createElement('canvas'); c.width = 18; c.height = 27;
+        try { c.getContext('2d').drawImage(img, 0, 0, 18, 27); amb.appendChild(c); } catch (e) { return; }
+      } else amb.appendChild(img);
+      requestAnimationFrame(() => amb.classList.add('on'));
+    };
   } else amb.classList.add('on');
 }
 export function aweScan() {
