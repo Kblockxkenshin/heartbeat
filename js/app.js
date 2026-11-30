@@ -407,7 +407,14 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude/.
   addEventListener('load', () => { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* ignore */ } });
   // A new version just took over: reload once so the whole page uses it (no half-old, half-new screens).
   const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+  // A new version arrived. The page already loaded fresh code (scripts and styles come from the network first),
+  // so never reload in front of the person: only refresh quietly if they leave the app and come back much later.
+  let pending = false, hiddenAt = 0;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) pending = true; });
+  addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (pending && !reloaded && Date.now() - hiddenAt > 30 * 60e3) { reloaded = true; location.reload(); }
+  });
   // Check for a new version whenever the app comes back to the front.
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {}); });
 }
